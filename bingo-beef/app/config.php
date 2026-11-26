@@ -13,8 +13,5 @@ if (!defined('BB')) { http_response_code(404); exit; }
 
 define('BB_DATA_DIR', '');
 
-// Zeitfaktor nur für Tests (1 = normale Geschwindigkeit).
-define('BB_TIME_SCALE', 1.0);
-
-// Räume werden nach so vielen Sekunden ohne Aktivität gelöscht.
-define('BB_ROOM_TTL', 6 * 3600);
+// Räume werden nach so vielen Sekunden ohne Aktivität gelöscht (Fernduelle: 7 Tage).
+define('BB_ROOM_TTL', 7 * 86400);

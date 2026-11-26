@@ -1,5 +1,5 @@
 <?php
-/* BINGO BEEF – JSON-API (direkter PHP-Endpunkt, keine Rewrite-Regeln nötig) */
+/* BINGO BEEF 2 – JSON-API (direkter PHP-Endpunkt, keine Rewrite-Regeln nötig) */
 define('BB', 1);
 require __DIR__ . '/lib/bootstrap.php';
 
@@ -103,7 +103,7 @@ try {
         $before = $s['version'];
         $wasSeen = $s['players'][$p]['seen'];
         $s['players'][$p]['seen'] = $now;
-        $changed = Game::advance($s, $now);
+        $changed = false;
         $r = ['ok' => true];
         switch ($action) {
             case 'state': break;
@@ -114,11 +114,14 @@ try {
                     if ($s['players'][0]['ready'] && $s['players'][1] && $s['players'][1]['ready']) Game::startMatch($s, $now);
                 }
                 break;
-            case 'buy':
-                $r = Game::actBuy($s, $p, (string)($in['item'] ?? ''), $in['target'] ?? null);
+            case 'pick':
+                $r = Game::actPick($s, $p, (int)($in['n'] ?? 0), (string)($in['use'] ?? 'chip'), $now);
                 $changed = true; break;
-            case 'bounty':
-                $r = Game::actBounty($s, $p, (int)($in['line'] ?? -1), $now);
+            case 'act':
+                $r = Game::actAction($s, $p, (string)($in['type'] ?? ''), $in['target'] ?? null, $now);
+                $changed = true; break;
+            case 'nudge':
+                $r = Game::actNudge($s, $p, $now);
                 $changed = true; break;
             case 'rematch':
                 $r = Game::actRematch($s, $p, $now);

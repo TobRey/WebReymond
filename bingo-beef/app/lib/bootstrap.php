@@ -4,4 +4,4 @@ if (PHP_VERSION_ID < 80000) { http_response_code(500); echo 'BINGO BEEF benötig
 require __DIR__ . '/../config.php';
 require __DIR__ . '/storage.php';
 require __DIR__ . '/game.php';
-const BB_VERSION = '1.0.0';
+const BB_VERSION = '2.0.0';

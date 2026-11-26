@@ -1,12 +1,13 @@
-# BINGO BEEF – 1-gegen-1-Bingo in Echtzeit
+# BINGO BEEF 2 – „Kugel-Draft“, das Bingo-Taktikduell
 
-Zwei Personen spielen auf zwei Geräten gegeneinander. Reines PHP + HTML/CSS/JS, keine Datenbank, kein Node, keine externen Dienste.
+Zwei Personen spielen auf zwei Geräten rundenweise gegeneinander, ohne Zeitlimit. Reines PHP + HTML/CSS/JS, keine Datenbank, kein Node, keine externen Dienste.
 
 ## Hosting-Voraussetzungen
 
 - Apache mit PHP **8.0 oder neuer** (getestet mit PHP 8.3), z. B. GoDaddy cPanel Shared Hosting
 - Keine Datenbank, keine Rewrite-Regeln, keine Änderung an übergeordneten `.htaccess`-Dateien
 - PHP darf in einen Ordner schreiben (Standard bei cPanel)
+- Update von Version 1: einfach alle Dateien überschreiben. Alte Räume aus Version 1 sind nicht kompatibel und laufen automatisch ab.
 - Für die Notlösung „Speicher im App-Ordner“ zusätzlich: `.htaccess`-Sperren müssen greifen (AllowOverride) und PHP braucht cURL oder `allow_url_fopen` für die Selbstprüfung
 
 ## Upload
@@ -31,24 +32,37 @@ Spielertokens und Raumzustände werden als Dateien gespeichert – **nie** an ei
 
 Kann kein privater Speicher eingerichtet werden, zeigt die Startseite einen **Setup-Fehler** mit Grund und Lösungsschritten. Es werden dann keine Tokens oder Raumzustände gespeichert.
 
-Abgelaufene Räume (6 Stunden ohne Aktivität, einstellbar mit `BB_ROOM_TTL` in `config.php`) werden automatisch gelöscht.
+Abgelaufene Räume (7 Tage ohne Aktivität, einstellbar mit `BB_ROOM_TTL` in `config.php`) werden automatisch gelöscht. So sind auch Fernduelle über mehrere Tage möglich.
 
 ## Dateien
 
 | Datei/Ordner | Zweck |
 |---|---|
 | `index.php` | Startseite, Setup-Prüfung |
-| `api.php` | JSON-Endpunkt (wird ca. 1× pro Sekunde abgefragt) |
+| `api.php` | JSON-Endpunkt (wird ca. 1× pro Sekunde abgefragt, im Hintergrund seltener) |
 | `config.php` | Einstellungen (Speicherpfad, Raum-Lebensdauer) |
 | `lib/` | Spiellogik und Speicher (per `.htaccess` gesperrt, zusätzlich ohne Direktausgabe) |
 | `assets/` | CSS, JavaScript, Schriften, Icon |
 
 ## Spielablauf in Kürze
 
-Raum erstellen → Link oder Code teilen → beide „Bereit!“ → alle 5 s eine Kugel → nach je 5 Ziehungen 12 s Shop (verdeckte Käufe) → Kopfgeld wählen → wer zuerst 2 Linien hat, gewinnt → Revanche im selben Raum.
+1. Raum erstellen → Link oder Code teilen → beide „Bereit!“.
+2. Jede Runde liegen 4 Kugeln aus. Ihr nehmt abwechselnd je 2 (A–B–B–A, wer weniger Linien hat, beginnt).
+3. Jede Kugel wird entweder **gesetzt** (Zahl steht auf deiner Karte) oder als **Chip** (B/I/N/G/O, max. 5) behalten. Genommene Kugeln sind für den Gegner weg.
+4. Danach wählen beide **verdeckt** eine Aktion oder passen; gleichzeitiges Aufdecken:
+   - Bunker (B): Schutz vor Eis/Bombe bis Ende der nächsten Runde
+   - Eis (I): Gegnerfeld zählt 2 Runden für keine Linie
+   - Nachlegen (N): nächste Runde 5 Kugeln, du wählst zuerst
+   - Joker (G + 1 Chip): beliebiges eigenes Feld markieren
+   - Tausch (O): zwei benachbarte unmarkierte Zahlen tauschen
+   - Bombe (3 verschiedene Chips): Gegnermarkierung löschen, Kugel zurück in den Sack
+5. Wer am Rundenende zuerst **2 fertige Linien** hat, gewinnt. Ist der Sack leer, entscheiden mehr Linien, dann mehr Chips.
+6. Revanche im selben Raum; der Serienstand wird mitgezählt.
+
+Optionen im Spiel: **Auto-Setzen** (passende Zahlen automatisch setzen), **Tipps** (Vorschlag für die beste Kugel), **Kugelsack-Übersicht**, **Anstupsen**.
 
 ## Hinweise
 
-- Sounds starten erst nach der ersten Berührung; Stummschalter oben rechts bzw. unten rechts.
+- Sounds starten erst nach der ersten Berührung; Stummschalter oben rechts.
 - „Bewegung reduzieren“ (iOS/macOS) schaltet die Animationen auf dezent.
 - Schriften: „Press Start 2P“ und „Rubik“, beide unter SIL Open Font License, lokal eingebunden.
