@@ -1,0 +1,68 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Acid Arcade</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--bg:#14042b;--v2:#2a0a55;--v3:#3d1475;--lime:#c6ff1a;--pink:#ff2bd6;--ice:#7ff3ff;--ink:#f3eaff}
+body{background:var(--bg);color:var(--ink);font-family:'Space Grotesk',sans-serif;font-weight:700}
+.app{background:radial-gradient(120% 60% at 50% -10%,#5b16b0 0,transparent 60%),radial-gradient(80% 50% at 100% 100%,#3a0b6e 0,transparent 70%),var(--bg)}
+.app::before{content:"";position:absolute;inset:auto -50% -10% -50%;height:45%;background:linear-gradient(transparent 0 96%,rgba(198,255,26,.18) 96%) 0 0/100% 34px,linear-gradient(90deg,transparent 0 97%,rgba(198,255,26,.14) 97%) 0 0/34px 100%;transform:perspective(300px) rotateX(60deg);transform-origin:bottom;z-index:-1;animation:grid 3s linear infinite}
+@keyframes grid{to{background-position:0 34px,0 0}}
+.brand{font-family:'Rubik Mono One';background:linear-gradient(180deg,#fff 0,#d8d8f0 35%,#6c6a8a 50%,#f4f4ff 62%,#a9a6c9 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:.5px rgba(255,255,255,.6);filter:drop-shadow(0 2px 0 var(--pink)) drop-shadow(0 0 10px rgba(255,43,214,.5))}
+.ball{background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--lime) 30%,#6c9900 100%);color:#140426;box-shadow:0 0 0 3px #140426,0 0 0 5px var(--lime),0 0 30px rgba(198,255,26,.7);font-family:'Rubik Mono One';animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 3px #140426,0 0 0 5px var(--lime),0 0 46px rgba(198,255,26,.95)}}
+.cd-bg{stroke:rgba(255,255,255,.15)}.cd-fg{stroke:var(--pink)}
+.countdown span{font-family:'Rubik Mono One';font-size:12px}
+.draw-count{color:#b9a3e0}.draw-count b{color:var(--lime)}
+.hb{background:var(--v3);color:var(--lime);box-shadow:inset 0 0 0 2px rgba(198,255,26,.35)}
+.mute,.dock-mute{background:var(--v2);color:var(--lime);box-shadow:inset 0 0 0 2px rgba(198,255,26,.3)}
+.pl-name{font-family:'Rubik Mono One';font-size:12px}
+.pl-coins{color:#ffd23f}
+.pl-lines i{background:rgba(255,255,255,.18)}.pl-lines i.on{background:var(--lime);box-shadow:0 0 8px var(--lime)}
+.vs{font-family:'Rubik Mono One';color:var(--pink);text-shadow:0 0 10px var(--pink)}
+.pl-badge.shield{background:rgba(127,243,255,.15);color:var(--ice);box-shadow:inset 0 0 0 1px var(--ice)}
+.pl-badge.danger{background:var(--pink);color:#fff;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.55}}
+.sec-title{font-family:'Rubik Mono One';font-size:11px;color:#cbb5ff}
+.bounty-tag{background:linear-gradient(90deg,#ffd23f,#ff9a1f);color:#2a0a00}
+.letters span{font-family:'Rubik Mono One';color:#ff7deb;text-shadow:0 0 8px rgba(255,43,214,.7)}
+.cell{background:linear-gradient(180deg,#3a1170,#25084c);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 3px 0 #12021f;color:#e9dcff}
+.mini .cell{border-radius:4px;box-shadow:none}
+.cell.marked{background:var(--lime);color:#160430;box-shadow:0 0 14px rgba(198,255,26,.55),inset 0 -3px 0 rgba(0,0,0,.2)}
+.mini .cell.marked{box-shadow:0 0 4px rgba(198,255,26,.6)}
+.cell.free{background:repeating-linear-gradient(45deg,var(--pink) 0 6px,#d61fb2 6px 12px);color:#fff}
+.cell.near:not(.marked){box-shadow:inset 0 0 0 2px var(--lime),0 0 16px rgba(198,255,26,.4);animation:nearp 1.2s ease-in-out infinite}
+@keyframes nearp{50%{box-shadow:inset 0 0 0 3px var(--lime),0 0 26px rgba(198,255,26,.7)}}
+.theirs .cell.near{outline:2px solid var(--pink);outline-offset:-1px}
+.theirs .cell.near.marked{background:#ff74e6}
+.cell.bounty::after{content:"";position:absolute;inset:-3px;border-radius:14px;border:2px dashed #ffd23f;pointer-events:none}
+.cell.hit-new{animation:pop .9s cubic-bezier(.2,1.6,.4,1) infinite alternate}
+@keyframes pop{0%{transform:scale(1)}30%{transform:scale(1.14)}100%{transform:scale(1)}}
+.line-glow{background:linear-gradient(90deg,transparent,rgba(198,255,26,0) 35%,rgba(255,255,255,.3) 50%,rgba(198,255,26,0) 65%,transparent) -100% 0/40% 100% no-repeat;box-shadow:0 0 0 2px var(--lime),0 0 28px rgba(198,255,26,.8);animation:sweep 1.8s linear infinite;mix-blend-mode:screen}
+@keyframes sweep{to{background-position:200% 0}}
+.cell.frozen{background:#bff7ff;color:#05374a}
+.ice{border-radius:4px;background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(127,243,255,.3) 40%,rgba(255,255,255,.7) 60%,rgba(127,243,255,.2));box-shadow:inset 0 0 6px #fff,0 0 8px var(--ice)}
+.ice-n{color:#023;font-weight:700}
+.theirs{background:rgba(42,10,85,.75);box-shadow:inset 0 0 0 1px rgba(255,43,214,.4)}
+.danger-txt{color:var(--pink)}.freeze-txt{color:var(--ice)}
+.target{animation:tgt 1s ease-in-out infinite}
+@keyframes tgt{50%{box-shadow:inset 0 0 0 3px #ffd23f}}
+.cell.target-pick{background:#ffd23f;color:#2a0a00;box-shadow:0 0 0 3px #fff,0 0 24px #ffd23f;animation:none}
+.shop{background:linear-gradient(180deg,#3b0f78,#1d0640);box-shadow:0 -10px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(198,255,26,.6)}
+.shop-grip{background:rgba(255,255,255,.3)}
+.shop-title{font-family:'Rubik Mono One';font-size:13px;color:var(--lime)}
+.shop-timer{font-family:'Rubik Mono One';color:var(--pink)}
+.shop-coins{background:#14042b;color:#ffd23f}
+.shop-bar{background:rgba(255,255,255,.12)}.shop-bar span{background:linear-gradient(90deg,var(--pink),var(--lime))}
+.offer{background:#2a0a55;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.offer .o-ic{color:var(--ice)}
+.offer.sel{background:linear-gradient(180deg,#4d1a92,#2a0a55);box-shadow:inset 0 0 0 2px var(--lime),0 0 20px rgba(198,255,26,.35)}
+.offer.sel .o-ic{color:var(--lime)}
+.o-price{color:#ffd23f}
+.buy{background:var(--lime);color:#160430;box-shadow:0 4px 0 #6c9900,0 0 20px rgba(198,255,26,.5)}
+.target-hint strong{color:#ffd23f}
+.dock{background:rgba(20,4,43,.92);box-shadow:inset 0 1px 0 rgba(198,255,26,.3)}
+.dock-shop{background:var(--lime);color:#160430}
+.pips i{background:rgba(255,255,255,.15)}.pips i.u{background:#ffd23f}
+.dock-bounty b{color:#ffd23f}
+</style></head><body><div id="app"></div><script src="mock.js"></script></body></html>

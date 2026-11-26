@@ -1,0 +1,95 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Street Print</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@600;800;900&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<script>
+window.MOCK_DECO={bg:'<div class="stk s1">BEEF!</div><div class="stk s2">2 LINIEN<br>= SIEG</div><div class="stk s3">★ LIVE ★</div><div class="tape t1"></div><div class="tape t2"></div>'};
+</script>
+<style>
+:root{--paper:#f3eee2;--ink:#111;--red:#ff3b1f;--blue:#2140ff;--yellow:#ffe500;--pink:#ff5fb8;--green:#00c46a;--ice:#9fe6ff}
+body{background:var(--paper);color:var(--ink);font-family:'Archivo',sans-serif;font-weight:800}
+.app{background:radial-gradient(circle,rgba(0,0,0,.13) 1px,transparent 1.6px) 0 0/7px 7px,var(--paper)}
+.app>.stk,.app>.tape{position:absolute;z-index:6;pointer-events:none}
+.stk{font-family:'Anton';text-transform:uppercase;line-height:.95;padding:6px 10px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.s1{background:var(--pink);color:#fff;font-size:20px;right:22px;top:calc(var(--sat) + 196px);transform:rotate(9deg);border-radius:50%;padding:12px 10px}
+.s2{background:var(--yellow);font-size:13px;left:-6px;bottom:96px;transform:rotate(-8deg)}
+.s3{background:var(--green);color:#fff;font-size:12px;right:-8px;bottom:120px;transform:rotate(-12deg)}
+.s2,.s3{display:none}.score .pl-name{font-size:15px}.shop-open .s1{top:calc(var(--sat) + 150px)}
+.tape{width:90px;height:22px;background:rgba(255,229,0,.7)}
+.t1{left:40%;top:calc(var(--sat) + 132px);transform:rotate(-4deg)}.t2{display:none}
+.brand{font-family:'Anton';font-size:30px;line-height:.85;text-transform:uppercase;transform:rotate(-4deg)}
+.brand span:first-child{color:var(--ink)}
+.brand span+span{color:var(--red);-webkit-text-stroke:1.5px var(--ink);text-shadow:3px 3px 0 var(--ink)}
+.ball{background:var(--yellow);border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);font-family:'Anton';animation:bounce 1.4s cubic-bezier(.3,1.6,.5,1) infinite}
+@keyframes bounce{0%{transform:translateY(-14px) rotate(-12deg)}40%,100%{transform:none}}
+.ball-l{font-size:13px}.ball-n{font-size:30px}
+.cd-bg{stroke:rgba(0,0,0,.15)}.cd-fg{stroke:var(--red);stroke-width:5}
+.countdown span{font-family:'Anton';font-size:16px}
+.draw-count{font-weight:900;text-transform:uppercase}
+.hb{background:#fff;border:3px solid var(--ink);font-family:'Anton';font-size:16px!important}
+.hb:nth-child(2n){transform:rotate(-8deg)}
+.mute,.dock-mute{background:#fff;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.score{background:var(--ink);color:#fff;margin-left:-12px;margin-right:-12px;padding:6px 12px;transform:rotate(-1deg)}
+.pl-name{font-family:'Anton';font-size:18px;letter-spacing:.02em}
+.pl-coins{color:var(--yellow)}
+.pl-lines i{background:#555;width:12px;height:12px;border-radius:0}.pl-lines i.on{background:var(--yellow)}
+.vs{font-family:'Permanent Marker';font-size:18px;color:var(--red)}
+.pl-badge{border-radius:0;font-weight:900;text-transform:uppercase}
+.pl-badge.shield{background:var(--blue);color:#fff}
+.pl-badge.danger{background:var(--red);color:#fff;transform:rotate(3deg)}
+.sec-title{font-family:'Anton';font-size:18px;text-transform:uppercase}
+.bounty-tag{font-family:'Permanent Marker';font-size:12px;background:var(--yellow);border:2px solid var(--ink);border-radius:0;transform:rotate(2deg);box-shadow:2px 2px 0 var(--ink)}
+.card.big{background:#fff;border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:8px;position:relative;z-index:1}
+.letters span{font-family:'Anton';font-size:22px;color:#fff;background:var(--ink)}
+.letters span:nth-child(2n){background:var(--red)}
+.cell{background:#fff;border:2px solid var(--ink);color:var(--ink);font-family:'Archivo';font-weight:900}
+.cell.marked{background:var(--blue);color:#fff}
+.cell.marked b{transform:rotate(-6deg)}
+.cell.marked::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.18) 1px,transparent 1.6px) 0 0/5px 5px}
+.cell.free{background:var(--pink);color:#fff}
+.cell.free b{font-family:'Anton';font-size:.6em;transform:rotate(-12deg)}
+.cell.done{background:var(--red)}
+.cell.near:not(.marked){background:repeating-linear-gradient(-45deg,#fff 0 6px,var(--yellow) 6px 12px)}
+.theirs .cell.near{box-shadow:inset 0 0 0 2px var(--red)}
+.theirs .cell.near:not(.marked){background:var(--yellow)}
+.cell.bounty{outline:3px solid var(--yellow);outline-offset:-6px}
+.cell.hit-new{animation:slap .9s cubic-bezier(.2,1.8,.4,1) infinite alternate}
+@keyframes slap{0%{transform:scale(1.25) rotate(-8deg)}60%,100%{transform:none}}
+.line-glow{border:4px solid var(--ink);background:none;border-radius:999px;top:-6px;left:-6px;right:-6px;height:calc((100% - 4*var(--cg))/5 + 12px);transform:rotate(-1.2deg);box-shadow:0 0 0 3px var(--yellow);animation:wob 1.6s ease-in-out infinite}
+.line-glow::after{content:"LINIE!";position:absolute;right:-6px;top:-18px;font-family:'Permanent Marker';font-size:16px;background:var(--yellow);border:2px solid var(--ink);padding:0 6px;transform:rotate(8deg)}
+@keyframes wob{50%{transform:rotate(.6deg) scale(1.01)}}
+.cell.frozen{background:var(--ice)!important;color:var(--ink)}
+.ice{background:linear-gradient(120deg,transparent 0 30%,rgba(255,255,255,.9) 30% 36%,transparent 36% 60%,rgba(255,255,255,.7) 60% 64%,transparent 64%);border:2px solid var(--blue)}
+.ice-n{background:var(--ink);color:#fff;padding:0 2px}
+.theirs{background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);transform:rotate(-1.5deg);margin:2px 6px 0 2px;border-radius:0}
+.theirs .sec-title{font-size:20px}
+.danger-txt{background:var(--red);color:#fff;padding:1px 5px;text-transform:uppercase}.freeze-txt{color:var(--blue)}
+.target{background:#fffbd1}
+.cell.target-pick{background:var(--yellow);color:var(--ink);box-shadow:inset 0 0 0 4px var(--ink);animation:slap .5s infinite alternate}
+.shop{background:var(--yellow);border-top:4px solid var(--ink);box-shadow:0 -6px 0 var(--ink)}
+.shop-grip{background:var(--ink)}
+.shop-title{font-family:'Anton';font-size:22px;text-transform:uppercase}
+.shop-timer{font-family:'Anton';font-size:28px;color:var(--red);-webkit-text-stroke:1px var(--ink)}
+.shop-coins{background:var(--ink);color:var(--yellow);border-radius:0}
+.shop-bar{background:#fff;border:2px solid var(--ink);border-radius:0;height:10px}.shop-bar span{background:var(--red)}
+.offer{background:#fff;border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink)}
+.offer:nth-child(1){transform:rotate(-2deg)}.offer:nth-child(3){transform:rotate(2deg)}
+.offer .o-ic{color:var(--blue)}
+.o-name{font-family:'Anton';font-size:17px;text-transform:uppercase}
+.offer.sel{background:var(--pink);color:#fff;box-shadow:5px 5px 0 var(--ink)}
+.offer.sel .o-ic{color:#fff}
+.offer.sel::after{content:"DEINS?";position:absolute;top:-12px;right:-8px;font-family:'Permanent Marker';font-size:12px;background:#fff;color:var(--ink);border:2px solid var(--ink);padding:0 5px;transform:rotate(10deg)}
+.buy{background:var(--ink);color:var(--yellow);border-radius:0;font-family:'Anton';font-size:18px;text-transform:uppercase;box-shadow:4px 4px 0 var(--red)}
+.dock{background:#fff;border-top:4px solid var(--ink)}
+.dock-shop{background:var(--yellow);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:0;font-family:'Anton';text-transform:uppercase;font-size:18px}
+.pips i{background:#ddd;border-radius:0;border:1px solid var(--ink)}.pips i.u{background:var(--yellow)}
+.dock-bounty b{font-family:'Anton';text-transform:uppercase;font-size:14px}
+@media (min-width:900px) and (orientation:landscape){
+ .brand{font-size:44px}.score{margin:0;transform:rotate(1deg)}
+ .s1,.shop-open .s1{right:auto;left:250px;top:calc(var(--sat) + 10px);font-size:26px}
+ .s2,.s3{display:block}.pl-name{font-size:15px}
+ .s2{left:12px;bottom:40px;font-size:18px}.s3{right:auto;left:calc(100% - 470px);bottom:24px;font-size:16px}
+ .t2{display:block;right:120px;top:calc(var(--sat) + 330px);transform:rotate(6deg)}
+ .t1{left:30%;top:calc(var(--sat) + 96px)}
+}
+</style></head><body><div id="app"></div><script src="mock.js"></script></body></html>
