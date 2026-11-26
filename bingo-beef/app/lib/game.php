@@ -49,6 +49,16 @@ final class Game
         ];
     }
 
+    public static function newTutorial(string $code, string $name, string $tokenHash, float $now): array
+    {
+        $s = self::newRoom($code, $name, $tokenHash, $now);
+        $s['tutorial'] = true;
+        $s['players'][0]['ready'] = true;
+        $s['players'][1] = ['name' => 'Robo-Rudi', 'tok' => '', 'ready' => true, 'seen' => $now, 'nudge' => 0, 'bot' => true];
+        self::startMatch($s, $now);
+        return $s;
+    }
+
     public static function newPlayer(string $name, string $tokenHash, float $now): array
     {
         return ['name' => $name, 'tok' => $tokenHash, 'ready' => false, 'seen' => $now, 'nudge' => 0];
@@ -85,10 +95,20 @@ final class Game
 
     public static function startMatch(array &$s, float $now): void
     {
-        $c0 = self::newCard();
-        do { $c1 = self::newCard(); } while ($c1 === $c0);
+        $script = null;
+        $tries = 0;
+        do {
+            $c0 = self::newCard();
+            do { $c1 = self::newCard(); } while ($c1 === $c0);
+            // Tutorial (erstes Match): Auslage so bauen, dass Setzen, Wegschnappen, Chip und Eis vorkommen
+            if (!empty($s['tutorial']) && $s['matchNo'] === 0) $script = self::tutorialScript($c0, $c1);
+        } while (!empty($s['tutorial']) && $s['matchNo'] === 0 && !$script && ++$tries < 200);
         $bag = range(1, 75);
         self::shuffleArr($bag);
+        if ($script) {
+            $bag = array_values(array_diff($bag, [$script['a'], $script['c'], $script['x'], $script['d']]));
+            array_push($bag, $script['d'], $script['x'], $script['c'], $script['a']); // array_pop → A, C, X, D
+        }
         $mk = array_fill(0, 25, false); $mk[12] = true;
         $s['matchNo']++;
         $s['m'] = [
@@ -96,13 +116,123 @@ final class Game
             'bag' => $bag, 'market' => [], 'round' => 0, 'order' => [], 'pickIdx' => 0,
             'first' => random_int(0, 1), 'chips' => [[], []], 'taken' => [],
             'bunker' => [0, 0], 'extra' => [false, false], 'act' => [null, null],
-            'linesDone' => [[], []], 'reveal' => null,
+            'linesDone' => [[], []], 'reveal' => null, 'script' => $script,
         ];
+        if ($script) $s['m']['first'] = 1; // → Spieler beginnt
         $s['result'] = null;
         $s['rematch'] = [false, false];
         $s['events'] = [];
         self::ev($s, 'start', ['matchNo' => $s['matchNo']], $now);
         self::newRound($s, $now);
+    }
+
+    /** Zahlen für die geskriptete erste Tutorial-Runde (Spieler 0 = Mensch, 1 = Bot). */
+    private static function tutorialScript(array $me, array $bot): ?array
+    {
+        $only = fn(array $x, array $y) => array_values(array_filter($x, fn($n) => $n && !in_array($n, $y, true)));
+        $mine = $only($me, $bot);
+        $his = $only($bot, $me);
+        $hisI = array_values(array_filter($his, fn($n) => $n >= 16 && $n <= 30));
+        $none = array_values(array_diff(range(1, 75), $me, $bot));
+        $none = array_values(array_filter($none, fn($n) => $n < 16 || $n > 30));
+        if (!$mine || !$hisI || count($his) < 2 || !$none) return null;
+        $x = $hisI[0];
+        $d = array_values(array_diff($his, [$x]))[0];
+        return ['a' => $mine[0], 'x' => $x, 'c' => $none[0], 'd' => $d];
+    }
+
+    // ---------- Bot (Tutorial-Gegner) ----------
+    /** Führt genau einen Bot-Schritt aus, falls der Bot gerade dran ist. */
+    public static function botStep(array &$s, float $t): bool
+    {
+        $b = 1; $h = 0;
+        if (empty($s['tutorial']) || !$s['m']) return false;
+        $m = $s['m'];
+        $script = ($s['matchNo'] === 1 && $m['round'] === 1) ? $m['script'] : null;
+        if ($s['phase'] === 'draft' && ($m['order'][$m['pickIdx']] ?? -1) === $b) {
+            if ($script) {
+                $n = in_array($script['d'], $m['market'], true) ? $script['d'] : $script['c'];
+                if (!in_array($n, $m['market'], true)) $n = array_values(array_diff($m['market'], [$script['x']]))[0] ?? $m['market'][0];
+                $idx = array_search($n, $m['cards'][$b], true);
+                self::actPick($s, $b, $n, ($idx !== false && !$m['marked'][$b][$idx]) ? 'set' : 'chip', $t);
+                return true;
+            }
+            [$n, $use] = self::botChoosePick($s);
+            self::actPick($s, $b, $n, $use, $t);
+            return true;
+        }
+        if ($s['phase'] === 'action' && $m['act'][$b] === null) {
+            if ($script) { self::actAction($s, $b, 'pass', null, $t); return true; }
+            [$type, $tg] = self::botChooseAction($s);
+            $r = self::actAction($s, $b, $type, $tg, $t);
+            if (isset($r['err'])) self::actAction($s, $b, 'pass', null, $t);
+            return true;
+        }
+        return false;
+    }
+
+    private static function lineInfo(array $s, int $p): array
+    {
+        $alive = array_flip(array_merge($s['m']['bag'], $s['m']['market']));
+        $out = [];
+        foreach (self::lines() as $li => $cells) {
+            $miss = []; $dead = false;
+            foreach ($cells as $i) if (!self::counts($s, $p, $i)) {
+                $miss[] = $i;
+                $n = $s['m']['cards'][$p][$i];
+                if (!$s['m']['marked'][$p][$i] && !isset($alive[$n])) $dead = true;
+            }
+            $out[] = ['cells' => $cells, 'miss' => $miss, 'dead' => $dead];
+        }
+        return $out;
+    }
+
+    private static function botChoosePick(array $s): array
+    {
+        $b = 1; $h = 0; $m = $s['m'];
+        $mine = self::lineInfo($s, $b); $his = self::lineInfo($s, $h);
+        $best = null; $bestV = -1;
+        foreach ($m['market'] as $n) {
+            $bi = array_search($n, $m['cards'][$b], true);
+            $hi = array_search($n, $m['cards'][$h], true);
+            $deny = 0;
+            if ($hi !== false && !$m['marked'][$h][$hi]) foreach ($his as $l) if (!$l['dead'] && $l['miss'] && in_array($hi, $l['cells'], true)) $deny += count($l['miss']) === 1 ? 4 : 1 / count($l['miss']);
+            $opts = [['chip', (count($m['chips'][$b]) < self::CHIP_MAX ? 1.3 : 0) + $deny]];
+            if ($bi !== false && !$m['marked'][$b][$bi]) {
+                $v = 1;
+                foreach ($mine as $l) if (!$l['dead'] && $l['miss'] && in_array($bi, $l['cells'], true)) $v += count($l['miss']) === 1 ? 12 : 6 / count($l['miss']);
+                $opts[] = ['set', $v + $deny];
+            }
+            foreach ($opts as [$use, $v]) {
+                $v += random_int(0, 700) / 100; // viel Zufall: Übungsgegner, kein Profi
+                if ($v > $bestV) { $bestV = $v; $best = [$n, $use]; }
+            }
+        }
+        return $best;
+    }
+
+    private static function botChooseAction(array $s): array
+    {
+        $b = 1; $h = 0; $m = $s['m'];
+        $chips = $m['chips'][$b];
+        $his = self::lineInfo($s, $h); $mine = self::lineInfo($s, $b);
+        $hisLines = self::completeLines($s, $h);
+        // Gefahr: Spieler hat eine Linie, der nur noch 1 Feld fehlt, oder schon eine fertige Linie
+        $threat = null;
+        foreach ($his as $l) if (!$l['dead'] && count($l['miss']) === 1) { $threat = $l; break; }
+        $safe = [];
+        foreach ($hisLines as $li) foreach (self::lines()[$li] as $i) $safe[$i] = true;
+        if (($threat || $hisLines) && random_int(0, 99) < 30) {
+            $cells = $threat ? $threat['cells'] : self::lines()[$hisLines[0]];
+            $targets = array_values(array_filter($cells, fn($i) => $i !== 12 && $m['marked'][$h][$i] && !isset($m['frozen'][$h][(string)$i])));
+            if ($targets && self::payment($chips, 'eis')) return ['eis', $targets[array_rand($targets)]];
+            $bt = array_values(array_filter($targets, fn($i) => !isset($safe[$i])));
+            if ($bt && self::payment($chips, 'bombe')) return ['bombe', $bt[array_rand($bt)]];
+        }
+        if (random_int(0, 1)) foreach ($mine as $l) if (!$l['dead'] && count($l['miss']) === 1 && self::payment($chips, 'joker')) return ['joker', $l['miss'][0]];
+        if (count(self::completeLines($s, $b)) >= 1 && self::payment($chips, 'bunker') && random_int(0, 1)) return ['bunker', null];
+        if (self::payment($chips, 'nachlegen') && random_int(0, 2) === 0) return ['nachlegen', null];
+        return ['pass', null];
     }
 
     // ---------- Linien ----------
@@ -380,6 +510,7 @@ final class Game
     {
         if ($s['phase'] !== 'over') return ['err' => 'Das Match läuft noch.'];
         $s['rematch'][$p] = true;
+        if (!empty($s['tutorial'])) $s['rematch'][1] = true;
         if ($s['rematch'][0] && $s['rematch'][1]) self::startMatch($s, $now);
         return ['ok' => true];
     }
@@ -400,12 +531,13 @@ final class Game
         $pl = [];
         foreach ([$p, $q] as $i) {
             $x = $s['players'][$i];
-            $pl[] = $x ? ['name' => $x['name'], 'ready' => $x['ready'], 'online' => ($now - $x['seen']) < self::ONLINE_WINDOW] : null;
+            $pl[] = $x ? ['name' => $x['name'], 'ready' => $x['ready'], 'online' => !empty($x['bot']) || ($now - $x['seen']) < self::ONLINE_WINDOW, 'bot' => !empty($x['bot'])] : null;
         }
         $out = [
             'ok' => true, 'now' => $now, 'code' => $s['code'], 'version' => $s['version'], 'phase' => $s['phase'],
             'matchNo' => $s['matchNo'], 'players' => $pl, 'rematch' => [$s['rematch'][$p], $s['rematch'][$q]],
             'series' => [$s['series'][$p], $s['series'][$q]], 'result' => null,
+            'tutorial' => !empty($s['tutorial']),
         ];
         if ($s['result']) {
             $r = $s['result'];
@@ -432,6 +564,7 @@ final class Game
                 'turn' => $s['phase'] === 'draft' ? $who($m['order'][$m['pickIdx']] ?? null) : null,
                 'myAction' => $m['act'][$p], 'oppDecided' => $m['act'][$q] !== null,
                 'actions' => self::ACTIONS,
+                'tut' => (!empty($s['tutorial']) && $s['matchNo'] === 1) ? $m['script'] : null,
             ];
         }
         $evs = [];

@@ -59,6 +59,8 @@ Abgelaufene Räume (7 Tage ohne Aktivität, einstellbar mit `BB_ROOM_TTL` in `co
 5. Wer am Rundenende zuerst **2 fertige Linien** hat, gewinnt. Ist der Sack leer, entscheiden mehr Linien, dann mehr Chips.
 6. Revanche im selben Raum; der Serienstand wird mitgezählt.
 
+**Tutorial:** Auf der Startseite „Tutorial mit Kalle“ – das Maskottchen Kalle führt Schritt für Schritt durch eine Übungspartie gegen den Bot Robo-Rudi (setzen, wegschnappen, Chips, Eis, Aufdecken) und gibt danach Hinweise in spannenden Momenten. Danach kann man beliebig oft gegen Rudi weiterspielen.
+
 Optionen im Spiel: **Auto-Setzen** (passende Zahlen automatisch setzen), **Tipps** (Vorschlag für die beste Kugel), **Kugelsack-Übersicht**, **Anstupsen**.
 
 ## Hinweise

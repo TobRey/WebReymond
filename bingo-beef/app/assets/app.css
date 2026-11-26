@@ -460,3 +460,44 @@ background:radial-gradient(circle at 34% 28%,#fff 0 10%,transparent 11%),radial-
 .over.mini .panel{pointer-events:auto;animation:none;padding:12px;gap:8px;max-width:520px}
 .over.mini .res{font-size:15px}
 .over.mini .btns{flex-direction:row}
+
+/* ---------- Tutorial: Kalle ---------- */
+.btn.tut{background:var(--mustard);color:var(--brown);gap:12px}
+.btn.tut .kalle{width:34px;height:38px;margin:-6px 0}
+.spot{position:fixed;z-index:94;border:4px solid var(--mustard);border-radius:10px;box-shadow:0 0 0 3px var(--brown),0 0 0 200vmax rgba(59,36,24,.42);pointer-events:none;transition:left .3s,top .3s,width .3s,height .3s;contain:layout}
+.spot::after{content:"";position:absolute;inset:-4px;border:4px solid #fff;border-radius:10px;animation:spotring 1.4s ease-in-out infinite;will-change:opacity}
+.spot.none{display:none}
+@keyframes spotring{50%{opacity:0}}
+.coach-box{position:fixed;z-index:96;left:calc(var(--sal) + 10px);right:calc(var(--sar) + 10px);max-width:560px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;pointer-events:none;animation:coachin .45s cubic-bezier(.2,1.5,.4,1)}
+.coach-box.top{top:calc(var(--sat) + 10px)}
+.coach-box.bottom{bottom:calc(var(--sab) + 10px)}
+.coach-box.top{align-items:flex-start}
+@keyframes coachin{from{transform:translateY(20px) scale(.9);opacity:0}}
+.coach-box>*{pointer-events:auto}
+.kalle{width:70px;height:78px;flex:none;overflow:visible;animation:kbob 1.8s ease-in-out infinite;filter:drop-shadow(3px 3px 0 rgba(59,36,24,.3))}
+@keyframes kbob{50%{transform:translateY(-5px)}}
+.kalle .eyes{animation:blink 4s infinite;transform-origin:40px 42px}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.kalle .m-open{opacity:0}
+.kalle.talk .m-open{animation:talk .28s steps(2) infinite}
+.kalle.talk .m-smile{animation:talk .28s steps(2) infinite reverse}
+@keyframes talk{0%{opacity:1}100%{opacity:0}}
+.kalle .arm{transform-origin:70px 46px}
+.kalle.wave .arm{animation:wave .5s ease-in-out 3 alternate}
+@keyframes wave{to{transform:rotate(-35deg)}}
+.kalle .m-sad{opacity:0}.kalle.worried .m-sad{opacity:1}.kalle.worried .m-smile,.kalle.worried.talk .m-smile{opacity:0;animation:none}
+.bubble{flex:1;min-width:0;position:relative;background:var(--paper);padding:12px 14px;font-size:15px;line-height:1.42;font-weight:500;box-shadow:0 0 0 3px var(--brown),5px 5px 0 3px var(--brown);border-radius:6px}
+.bubble::before{content:"";position:absolute;left:-12px;bottom:18px;border:8px solid transparent;border-right:10px solid var(--brown)}
+.coach-box.top .bubble::before{bottom:auto;top:18px}
+.bubble b{font-weight:800}
+.bubble .who{display:block;font-family:var(--px);font-size:8px;color:var(--red);margin-bottom:5px}
+.bubble .b-btns{display:flex;gap:8px;margin-top:10px;align-items:center}
+.bubble .b-btns .btn{min-height:42px;font-size:14px;padding:0 14px}
+.bubble .skip{margin-left:auto;font-size:12px;font-weight:600;text-decoration:underline;opacity:.7;min-height:36px;padding:0 4px}
+.bubble .wait{font-size:12px;font-weight:700;color:var(--teal);display:flex;align-items:center;gap:6px;margin-top:8px}
+.bubble .wait::before{content:"👉";}
+.bubble .step{font-family:var(--px);font-size:7px;opacity:.6;margin-left:6px}
+.kw{display:inline-block;font-weight:800;padding:0 4px;background:#fff1b8;box-shadow:0 0 0 1px var(--brown)}
+.kw.set{background:var(--teal);color:#fff}.kw.snatch{background:var(--red);color:#fff}
+@media (min-width:900px){.bubble{font-size:16px}.kalle{width:84px;height:94px}}
+@media (prefers-reduced-motion:reduce){.kalle,.spot,.coach-box{animation:none!important}}

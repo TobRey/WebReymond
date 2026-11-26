@@ -45,7 +45,7 @@ $whoIs = function (array $s, string $tok) use ($hashTok): ?int {
 };
 
 try {
-    if ($action === 'create') {
+    if ($action === 'create' || $action === 'tutorial') {
         if (random_int(1, 8) === 1) $st->cleanup(BB_ROOM_TTL);
         if ($st->countRooms() > 2000) { $st->cleanup(BB_ROOM_TTL); if ($st->countRooms() > 2000) fail('Zu viele aktive Räume. Bitte später erneut versuchen.', 503); }
         $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -55,9 +55,9 @@ try {
             if ($st->exists($code)) continue;
             $tok = $newToken();
             $name = $clean($in['name'] ?? '', 'Spieler 1');
-            $created = $st->withRoom($code, function ($s) use ($code, $name, $tok, $hashTok, $now) {
+            $created = $st->withRoom($code, function ($s) use ($code, $name, $tok, $hashTok, $now, $action) {
                 if ($s) return ['out' => false, 'save' => false];
-                return ['state' => Game::newRoom($code, $name, $hashTok($tok), $now), 'out' => true];
+                return ['state' => $action === 'tutorial' ? Game::newTutorial($code, $name, $hashTok($tok), $now) : Game::newRoom($code, $name, $hashTok($tok), $now), 'out' => true];
             });
             if ($created) out(['ok' => true, 'code' => $code, 'token' => $tok]);
         }
@@ -120,6 +120,9 @@ try {
             case 'act':
                 $r = Game::actAction($s, $p, (string)($in['type'] ?? ''), $in['target'] ?? null, $now);
                 $changed = true; break;
+            case 'bot':
+                $changed = Game::botStep($s, $now);
+                break;
             case 'nudge':
                 $r = Game::actNudge($s, $p, $now);
                 $changed = true; break;

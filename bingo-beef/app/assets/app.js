@@ -223,6 +223,7 @@
       <p class="tagline">Das Taktik-Duell · 1 gegen 1 · ohne Zeitdruck</p>
       <section class="panel">
         <div class="field"><label for="nm">DEIN NAME</label><input id="nm" class="input" maxlength="16" autocomplete="nickname" placeholder="z. B. Tobi" value="${esc(name)}"></div>
+        <button class="btn tut" data-act="tutorial">${KALLE()}Tutorial mit Kalle</button>
         <button class="btn" data-act="create">Privaten Raum erstellen</button>
         <div class="or">ODER</div>
         <div class="field"><label for="cd">RAUMCODE</label><input id="cd" class="input code" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"></div>
@@ -430,6 +431,7 @@
     if (S.sheet === 'sack') renderSack(v);
     updateSheetSpace();
     renderOver(v, quiet);
+    if (v.tutorial) { renderCoach(); driveBot(); }
   }
 
   function setLines(who, n) { $$('#li-' + who + ' i').forEach((x, i) => x.classList.toggle('on', i < n)); }
@@ -457,10 +459,10 @@
     const myDone = v.order ? v.order.slice(0, v.pickIdx).filter((x) => x === 'me').length : 0;
     if (v.phase === 'draft') {
       if (v.turn === 'me') { mine = true; txt = `Du bist dran: Nimm eine Kugel (${myDone + 1}/${myPicks})`; }
-      else { txt = `<span class="dots">${esc(opName)} wählt eine Kugel</span>`; nudge = true; }
+      else { txt = `<span class="dots">${esc(opName)} ${v.tutorial ? 'überlegt' : 'wählt eine Kugel'}</span>`; nudge = !v.tutorial; }
     } else if (v.phase === 'action') {
       if (!v.myAction) { mine = true; txt = 'Wähle verdeckt eine Aktion – oder passe.'; }
-      else { txt = `<span class="dots">Warte auf ${esc(opName)}s Aktion</span>`; nudge = true; }
+      else { txt = `<span class="dots">Warte auf ${esc(opName)}s Aktion</span>`; nudge = !v.tutorial; }
     } else if (v.phase === 'over') txt = 'Match vorbei.';
     st.classList.toggle('myturn', mine);
     const sig = txt + nudge;
@@ -715,13 +717,16 @@
     const btn = $('[data-act=rematch]', el), note = $('[data-rm]', el);
     const [mine, theirs] = v.rematch;
     btn.disabled = mine;
-    btn.textContent = mine ? 'Warte auf ' + (v.players[1]?.name || 'Gegner') + ' …' : theirs ? 'Revanche annehmen!' : 'Revanche!';
-    note.textContent = theirs && !mine ? `${v.players[1]?.name || 'Gegner'} will eine Revanche.` : (!v.players[1]?.online ? `${v.players[1]?.name || 'Gegner'} ist gerade offline.` : 'Revanche startet, wenn beide zustimmen.');
+    btn.textContent = v.tutorial ? 'Nochmal gegen ' + (v.players[1]?.name || 'Rudi') : mine ? 'Warte auf ' + (v.players[1]?.name || 'Gegner') + ' …' : theirs ? 'Revanche annehmen!' : 'Revanche!';
+    if (v.tutorial) $('[data-act=leave]', el).textContent = 'Echtes Duell starten';
+    note.textContent = v.tutorial ? 'Übungspartie gegen den Bot.' : theirs && !mine ? `${v.players[1]?.name || 'Gegner'} will eine Revanche.` : (!v.players[1]?.online ? `${v.players[1]?.name || 'Gegner'} ist gerade offline.` : 'Revanche startet, wenn beide zustimmen.');
     $('[data-act=peek]', el).textContent = S.overMini ? 'Ergebnis zeigen' : 'Karten ansehen';
   }
 
   // ---------- Animationen ----------
   function toast(msg, err = false) {
+    // Im geführten Tutorial erklärt Kalle das Geschehen – keine zusätzlichen Meldungen
+    if (!err && S.view && S.view.tutorial && typeof T !== 'undefined' && !T.off && S.view.tut && S.view.matchNo === 1 && T.step < STEPS.length) return;
     const box = $('#toasts') || app;
     const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.innerHTML = msg;
     box.appendChild(t); setTimeout(() => t.remove(), 3700);
@@ -815,6 +820,178 @@
       if (r.type === 'joker' && !r.note) setTimeout(() => fxCell(who, r.target, 'pop'), 600);
     };
     fx(e.res.me, 'me'); fx(e.res.opp, 'opp');
+    const o = e.res.opp;
+    if (v.tutorial && !T.off && o && !o.note && (o.type === 'eis' || o.type === 'bombe') && !T.shownHints.hit) {
+      T.shownHints.hit = 1; tutSave();
+      T.hint = { id: 'hit', mood: 'worried', text: o.type === 'eis' ? `Autsch – ${opName} hat dein Feld eingefroren! Es zählt 2 Runden nicht. Ein <b>Bunker</b> (${kw('B')}) hätte das geblockt.` : `Bumm! ${opName} hat eine deiner Markierungen weggesprengt. Gegen Eis und Bombe hilft der <b>Bunker</b> (${kw('B')}).` };
+    }
+  }
+
+
+  // ---------- Tutorial: Kalle ----------
+  const KALLE = (cls = '') => `<svg class="kalle ${cls}" viewBox="0 0 80 90" aria-hidden="true">
+    <defs><radialGradient id="kg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ff9a6b"/><stop offset=".55" stop-color="#e0442b"/><stop offset="1" stop-color="#8c1d0e"/></radialGradient></defs>
+    <ellipse cx="28" cy="85" rx="9" ry="4" fill="#3b2418"/><ellipse cx="52" cy="85" rx="9" ry="4" fill="#3b2418"/>
+    <path class="arm" d="M70 46 q9 -4 8 -14" stroke="#3b2418" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M10 50 q-8 4 -6 13" stroke="#3b2418" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="40" cy="45" r="35" fill="url(#kg)" stroke="#3b2418" stroke-width="3"/>
+    <ellipse cx="27" cy="24" rx="8" ry="5" fill="#fff" opacity=".55" transform="rotate(-30 27 24)"/>
+    <circle cx="40" cy="47" r="22" fill="#fff" stroke="#3b2418" stroke-width="2"/>
+    <g class="eyes"><ellipse cx="32" cy="42" rx="3.3" ry="4.3" fill="#3b2418"/><ellipse cx="48" cy="42" rx="3.3" ry="4.3" fill="#3b2418"/><circle cx="33.2" cy="40.5" r="1.1" fill="#fff"/><circle cx="49.2" cy="40.5" r="1.1" fill="#fff"/></g>
+    <circle cx="26" cy="51" r="3" fill="#ffb3a3"/><circle cx="54" cy="51" r="3" fill="#ffb3a3"/>
+    <path class="m-smile" d="M33 52 Q40 59 47 52" stroke="#3b2418" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path class="m-sad" d="M33 57 Q40 51 47 57" stroke="#3b2418" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <ellipse class="m-open" cx="40" cy="55" rx="5" ry="4.2" fill="#3b2418"/>
+    <path d="M30 12 q10 -10 20 0" stroke="#3b2418" stroke-width="3" fill="#f4b43a"/><text x="40" y="14" font-size="8" text-anchor="middle" font-family="PS2P,monospace" fill="#3b2418">K</text>
+  </svg>`;
+
+  const kw = (t, c = '') => `<span class="kw ${c}">${t}</span>`;
+  const T = {
+    st: null, step: 0, off: false, hint: null, shownHints: {}, botTimer: null, tick: null, lastText: '',
+  };
+  const tutKey = () => 'bb:tut:' + S.code;
+  function tutLoad() {
+    try { const o = JSON.parse(ls.get(tutKey()) || '{}'); T.step = o.step || 0; T.off = !!o.off; T.shownHints = o.h || {}; } catch { T.step = 0; T.off = false; T.shownHints = {}; }
+  }
+  function tutSave() { ls.set(tutKey(), JSON.stringify({ step: T.step, off: T.off, h: T.shownHints })); }
+
+  const cellOf = (who, n) => { const v = S.view; const side = who === 'me' ? v.me : v.opp; return side.card.indexOf(n); };
+  const cellSel = (who, n) => `#card-${who} .cell[data-i="${cellOf(who, n)}"]`;
+  const opName = () => esc(S.view?.players[1]?.name || 'Robo-Rudi');
+
+  /** Geführte Schritte für die erste Runde. wait: 'next' oder Bedingung; skip: Schritt überspringen, wenn er nicht mehr passt. */
+  const STEPS = [
+    { t: () => `Hi, ich bin <b>Kalle</b>! Ich zeige dir in ein paar Minuten, wie <b>BINGO BEEF</b> geht. Du spielst gegen ${opName()}, unseren Übungs-Bot. Keine Eile – hier läuft keine Uhr.`, wait: 'next', mood: 'wave' },
+    { target: '#card-me', t: () => `Das ist <b>deine Karte</b>. Ziel: Als Erster <b>2 volle Linien</b> – eine Reihe, Spalte oder Diagonale. Die Mitte (FREE) ist schon gesetzt.`, wait: 'next' },
+    { target: '.theirs', t: () => `Das ist die Karte von ${opName()}. Ihr seht immer beide Karten – Taktik ist hier alles.`, wait: 'next' },
+    { target: '#market', t: () => `Jede Runde liegen <b>4 Kugeln</b> aus. Ihr nehmt abwechselnd je 2. Wer eine Kugel nimmt, nimmt sie dem anderen <b>für immer</b> weg!`, wait: 'next' },
+    { target: '#market', t: () => `Die Schilder helfen dir: ${kw('DEINE', 'set')} steht auf deiner Karte, ${kw('SEINE', 'snatch')} braucht ${opName()}, ${kw('CHIP')} braucht keiner von euch.`, wait: 'next' },
+    { target: () => `.mball[data-n="${S.view.tut.a}"]`, t: () => `Los geht's! Tippe die Kugel <b>${S.view.tut.a}</b> an – die steht auf deiner Karte.`, wait: (v) => S.selBall === v.tut.a || v.pickIdx > 0, skip: (v) => v.round > 1 || v.pickIdx > 0 },
+    { target: '#dock', t: () => `Siehst du das hellblaue Feld auf deiner Karte? Dort landet sie. Tippe jetzt auf <b>„${S.view.tut.a} setzen“</b>.`, wait: (v) => v.pickIdx > 0, skip: (v) => v.round > 1 || v.pickIdx > 0, back: (v) => S.selBall === null && v.pickIdx === 0 ? 5 : null },
+    { target: '.theirs', t: () => `Gestempelt! Jetzt ist ${opName()} zweimal dran. Schau zu …`, wait: (v) => v.pickIdx >= 3 || v.phase !== 'draft', allowBot: true, skip: (v) => v.round > 1 },
+    { target: () => `.mball[data-n="${S.view.tut.x}"]`, t: () => `${opName()} hat die <b>${S.view.tut.x}</b> liegen lassen – die braucht er aber (${kw('SEINE', 'snatch')})! Die schnappen wir ihm weg. Tippe die <b>${S.view.tut.x}</b> an.`, wait: (v) => S.selBall === v.tut.x || v.phase !== 'draft', skip: (v) => v.round > 1 || v.phase !== 'draft' || !v.market.includes(v.tut.x) },
+    { target: '#dock', t: () => `Die ${S.view.tut.x} steht nicht auf deiner Karte – also nimmst du sie <b>als Chip</b>. Chips sind deine Munition. Tippe <b>„Als Chip I“</b>.`, wait: (v) => v.phase !== 'draft', skip: (v) => v.round > 1 || v.phase !== 'draft', back: (v) => S.selBall === null && v.phase === 'draft' ? 8 : null },
+    { target: () => S.view.tut && cellOf('opp', S.view.tut.x) >= 0 ? cellSel('opp', S.view.tut.x) : '.theirs', t: () => `Geschnappt! Bei ${opName()} ist das Feld jetzt <b>grau</b> – die Zahl ist weg, diese Linie kann er nur noch mit Tricks füllen. 😈`, wait: 'next', skip: (v) => v.round > 1 },
+    { target: '#actsheet', t: () => `Nach dem Ziehen wählt jeder <b>verdeckt eine Aktion</b> – bezahlt mit Chips. Die Buchstaben auf den Chips zeigen, was du kaufen kannst.`, wait: 'next', skip: (v) => v.phase !== 'action' || !!v.myAction },
+    { target: '#actsheet .act[data-t="eis"]', t: () => `Mit deinem Chip ${kw('I')} kannst du <b>Eis</b> spielen: Ein Feld des Gegners zählt 2 Runden lang nicht. Tippe auf <b>„Eis“</b>.`, wait: (v) => S.act.type === 'eis' || !!v.myAction, skip: (v) => v.phase !== 'action' || !!v.myAction || !canAfford(v.me.chips, 'eis') },
+    { target: () => cellSel('opp', S.view.tut.d), t: () => `Friere die <b>${S.view.tut.d}</b> ein – die hat ${opName()} gerade gesetzt. Tippe sie an.`, wait: (v) => (S.act.type === 'eis' && S.act.target !== null) || !!v.myAction, skip: (v) => v.phase !== 'action' || !!v.myAction || !canAfford(v.me.chips, 'eis'), back: (v) => S.act.type !== 'eis' && !v.myAction ? 12 : null },
+    { target: '#actsheet [data-act="confirmact"]', t: () => `Perfekt. Jetzt <b>„Eis spielen“</b>. Keine Sorge: ${opName()} sieht deine Wahl erst beim Aufdecken.`, wait: (v) => !!v.myAction || v.phase !== 'action', skip: (v) => v.phase !== 'action' || !!v.myAction, back: (v) => !(S.act.type === 'eis' && S.act.target !== null) && !v.myAction ? 12 : null },
+    { target: '#actsheet', t: () => v0().phase === 'action' && !v0().myAction ? `Wähle eine Aktion – oder tippe <b>„Passen“</b>.` : `${opName()} wählt jetzt auch verdeckt. Dann wird <b>gleichzeitig aufgedeckt</b> …`, wait: (v) => v.round >= 2 || v.phase === 'over', allowBot: true },
+    { target: '.theirs', t: () => `Aufgedeckt! Das Eis sitzt: die ${S.view.tut.d} zählt bei ${opName()} gerade für keine Linie. Wer sich schützen will, spielt <b>Bunker</b> (Chip ${kw('B')}).`, wait: 'next', skip: (v) => v.phase === 'over' || !Object.keys(v.opp.frozen).length },
+    { target: '#market', t: () => `Neue Runde, neue Kugeln! Wer <b>weniger Linien</b> hat, darf zuerst – sonst wird abgewechselt. Diesmal beginnt ${opName()}.`, wait: (v) => v.turn === 'me' || v.phase !== 'draft', allowBot: true, skip: (v) => v.phase !== 'draft' || v.turn === 'me' },
+    { target: '#market', t: () => `Siehst du das Schild ${kw('TIPP')}? Das ist mein Vorschlag für die beste Kugel. Unten kannst du <b>Tipps</b> und <b>Auto-Setzen</b> ein- und ausschalten.`, wait: 'next', skip: (v) => v.phase !== 'draft' || v.turn !== 'me' },
+    { target: '.hdr-btns', t: () => `Oben findest du den <b>Kugelsack</b> (welche Zahl ist noch im Spiel?), die <b>Regeln</b> und den Ton. Jetzt spielst du frei weiter – ich melde mich, wenn's spannend wird. Viel Glück! 🍀`, wait: 'next', mood: 'wave' },
+  ];
+  const v0 = () => S.view;
+
+  /** Hinweise im freien Spiel (je einmal). */
+  function freeHint(v) {
+    const h = (id, text, mood = '') => (T.shownHints[id] ? null : { id, text, mood });
+    if (v.phase === 'over' && v.result) {
+      const w = v.result.winner;
+      const txt = w === 'me' ? `<b>Stark!</b> Du hast ${opName()} geschlagen. Jetzt bist du bereit für ein echtes Duell – erstelle einen Raum und schick den Link an einen Freund.`
+        : w === 'opp' ? `${opName()} hat diesmal gewonnen – aber jetzt kennst du alle Tricks. Nochmal? Unten geht's zur Revanche.`
+        : `<b>Unentschieden!</b> Der Sack ist leer und ihr liegt gleichauf. Nochmal gegen ${opName()} – oder gleich ein echtes Duell?`;
+      return h('over' + v.matchNo, txt, w === 'opp' ? 'worried' : 'wave');
+    }
+    const mine = lineState(v.me, v), his = lineState(v.opp, v);
+    const hn = his.find((l) => !l.done && !l.dead && l.miss.length === 1 && v.opp.marked[l.miss[0]] === false);
+    if (hn) return h('oppNear', `Achtung! ${opName()} fehlt in der ${lineName(hn.li)} nur noch die <b>${v.opp.card[hn.miss[0]]}</b>. Liegt sie aus: wegschnappen! Sonst kannst du ein Feld der Linie mit <b>Eis</b> einfrieren.`, 'worried');
+    if (v.me.lines.length === 1) return h('myLine', `<b>Deine erste Linie!</b> Noch eine und du gewinnst. ${opName()} wird jetzt versuchen, dich einzufrieren – ein <b>Bunker</b> (${kw('B')}) schützt deine Karte.`, 'wave');
+    const mn = mine.find((l) => !l.done && !l.dead && l.miss.length === 1 && !v.me.marked[l.miss[0]]);
+    if (mn) return h('meNear', `Dir fehlt nur noch die <b>${v.me.card[mn.miss[0]]}</b> für die ${lineName(mn.li)}! Halte in der Auslage Ausschau – oder setze sie mit einem <b>Joker</b> (${kw('G')} + 1 Chip).`);
+    if (mine.some((l) => l.dead && !l.done && l.miss.length <= 2)) return h('dead', `Mist, eine deiner Linien ist <b>tot</b> – eine Zahl ist weg (grau). Mit <b>Tausch</b> (${kw('O')}) kannst du zwei Zahlen vertauschen und sie wiederbeleben.`, 'worried');
+    if (v.me.chips.length >= 5) return h('full', `Deine Chips sind voll (5). Gib welche aus – sonst kannst du Kugeln nur noch schnappen, ohne Chip zu bekommen.`);
+    if (v.phase === 'action' && !v.myAction && canAfford(v.me.chips, 'bombe')) return h('bomb', `Du hast 3 verschiedene Chips – das reicht für die <b>Bombe</b>: Sie löscht eine Markierung bei ${opName()}, und die Kugel kommt zurück in den Sack.`);
+    if (v.phase === 'draft' && v.turn === 'me' && v.round >= 3) return h('sack', `Tipp: Im <b>Kugelsack</b> (oben) siehst du, welche Zahlen noch im Spiel sind. Rote Punkte brauchst du, grüne braucht ${opName()}.`);
+    return null;
+  }
+
+  function tutActive() { return S.view && S.view.tutorial && S.screen === 'game'; }
+  function currentStep() {
+    const v = S.view;
+    if (T.off || !v.tut || v.matchNo !== 1) return null;
+    for (let guard = 0; T.step < STEPS.length && guard < 80; guard++) {
+      const st = STEPS[T.step];
+      if (st.back) {
+        const b = st.back(v);
+        // Nur zurückspringen, wenn der Zielschritt nicht selbst übersprungen würde (sonst Endlosschleife)
+        if (b !== null && b !== undefined && !(STEPS[b].skip && STEPS[b].skip(v))) { T.step = b; continue; }
+      }
+      if (st.skip && st.skip(v)) { T.step++; continue; }
+      if (st.wait !== 'next' && st.wait(v)) { T.step++; continue; }
+      return st;
+    }
+    return null;
+  }
+
+  function renderCoach() {
+    const g = $('#g');
+    if (!tutActive() || !g) { removeCoach(); return; }
+    const v = S.view;
+    let st = currentStep();
+    tutSave();
+    if (v.phase === 'over' && T.hint && !String(T.hint.id).startsWith('over')) T.hint = null; // Bei Spielende zählt nur noch das Ergebnis
+    if (!st && !T.hint && !T.off) { const fh = freeHint(v); if (fh) { T.hint = fh; T.shownHints[fh.id] = 1; tutSave(); } }
+    if (!st && T.hint) st = { t: () => T.hint.text, wait: 'ok', mood: T.hint.mood, allowBot: false, free: true };
+    if (!st) { removeCoach(); return; }
+    let spot = $('.spot', g), box = $('.coach-box', g);
+    if (!spot) { spot = document.createElement('div'); spot.className = 'spot none'; g.appendChild(spot); }
+    if (!box) { box = document.createElement('div'); box.className = 'coach-box bottom'; g.appendChild(box); }
+    const text = st.t(v);
+    const btns = st.wait === 'next' ? `<button class="btn small" data-act="coachnext">Weiter</button>`
+      : st.wait === 'ok' ? `<button class="btn small" data-act="coachok">${v.phase === 'over' ? 'OK' : 'Alles klar'}</button>` : '';
+    const waitTxt = typeof st.wait === 'function' ? `<span class="wait">Du bist dran</span>` : '';
+    const nr = st.free ? '' : `<span class="step">${Math.min(T.step + 1, STEPS.length)}/${STEPS.length}</span>`;
+    const html = `${KALLE((st.mood || '') + ' talk')}<div class="bubble" role="dialog" aria-live="polite"><span class="who">KALLE${nr}</span><span class="txt">${text}</span>${waitTxt}
+      <div class="b-btns">${btns}${!T.off && !st.free ? '<button class="skip" data-act="coachskip">Tutorial beenden</button>' : ''}</div></div>`;
+    if (box.dataset.text !== text + btns) {
+      box.dataset.text = text + btns;
+      box.innerHTML = html;
+      box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
+      setTimeout(() => $('.kalle', box)?.classList.remove('talk'), 1600);
+      if (T.lastText !== text) { T.lastText = text; Snd.play('select'); }
+    }
+    box.dataset.target = typeof st.target === 'function' ? st.target() : (st.target || '');
+    positionCoach();
+    clearInterval(T.tick); T.tick = setInterval(positionCoach, 300);
+  }
+  function positionCoach() {
+    const g = $('#g'); if (!g) return;
+    const box = $('.coach-box', g), spot = $('.spot', g); if (!box || !spot) return;
+    const sel = box.dataset.target;
+    const el = sel ? document.querySelector(sel) : null;
+    const r = el && el.getBoundingClientRect();
+    if (!r || !r.width) { spot.classList.add('none'); box.classList.add('bottom'); box.classList.remove('top'); return; }
+    spot.classList.remove('none');
+    const pad = 6;
+    Object.assign(spot.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+    const mid = r.top + r.height / 2;
+    const top = mid > innerHeight * 0.52 || (r.bottom > innerHeight - 200 && r.top > 180);
+    box.classList.toggle('top', top); box.classList.toggle('bottom', !top);
+  }
+  function removeCoach() {
+    clearInterval(T.tick);
+    $$('.spot, .coach-box').forEach((x) => x.remove());
+  }
+  function botMayMove() {
+    const v = S.view;
+    if (!v || !v.tutorial) return false;
+    const st = currentStep();
+    if (st) return !!st.allowBot;
+    return !T.hint;
+  }
+  function driveBot() {
+    const v = S.view;
+    if (!v || !v.tutorial || T.botTimer) return;
+    const botTurn = (v.phase === 'draft' && v.turn === 'opp') || (v.phase === 'action' && !v.oppDecided);
+    if (!botTurn || !botMayMove()) return;
+    T.botTimer = setTimeout(async () => {
+      T.botTimer = null;
+      if (!botMayMove()) return;
+      if (S.sending) { driveBot(); return; }
+      await act('bot');
+    }, v.phase === 'action' ? 900 : 1300);
   }
 
   // ---------- Interaktion ----------
@@ -864,6 +1041,16 @@
         break;
       }
       case 'home': renderHome(); break;
+      case 'tutorial': {
+        const name = ($('#nm')?.value || '').trim(); ls.set('bb:name', name);
+        el.disabled = true;
+        try { const r = await api('tutorial', { name }); ls.del('bb:tut:' + r.code); enterRoom(r.code, r.token); }
+        catch (e) { el.disabled = false; const er = $('.err'); if (er) er.textContent = e.message; if (e.kind === 'setup') renderFatal(e.message); }
+        break;
+      }
+      case 'coachnext': T.step++; tutSave(); renderGame(v, true); break;
+      case 'coachok': T.hint = null; renderGame(v, true); break;
+      case 'coachskip': T.off = true; T.hint = null; tutSave(); removeCoach(); renderGame(v, true); break;
       case 'share': {
         const link = inviteLink(S.code);
         if (navigator.share) { try { await navigator.share({ title: 'BINGO BEEF', text: 'Bingo-Beef-Duell gegen mich? Raum ' + S.code, url: link }); } catch { /* abgebrochen */ } }
@@ -931,12 +1118,13 @@
   function enterRoom(code, token) {
     S.code = code; S.token = token; ls.set('bb:t:' + code, token); ls.set('bb:last', code);
     S.view = null; S.lastEv = 0; S.firstGameRender = true; S.screen = null; S.matchNo = -1; S.lobbySig = '';
+    T.hint = null; clearTimeout(T.botTimer); T.botTimer = null; tutLoad();
     setUrl(code);
     app.innerHTML = `<div class="screen">${logo()}<p class="tagline dots">VERBINDE</p></div>`;
     poll();
   }
   function leaveRoom() {
-    clearTimeout(S.pollTimer);
+    clearTimeout(S.pollTimer); clearTimeout(T.botTimer); T.botTimer = null; removeCoach();
     S.token = null; S.code = null; S.view = null; S.screen = null; S.lastEv = 0;
     setUrl(null);
   }
