@@ -117,7 +117,7 @@ final class Game
             'first' => random_int(0, 1), 'chips' => [[], []], 'taken' => [],
             'bunker' => [0, 0], 'extra' => [false, false], 'act' => [null, null],
             'linesDone' => [[], []], 'reveal' => null, 'script' => $script, 'final' => null,
-            'squares' => [[], []], 'tickets' => [0, 0],
+            'squares' => [[], []], 'tickets' => [0, 0], 'bombs' => [0, 0],
         ];
         if ($script) $s['m']['first'] = 1; // → Spieler beginnt
         $s['result'] = null;
@@ -161,6 +161,8 @@ final class Game
             }
             [$n, $use] = self::botChoosePick($s);
             self::actPick($s, $b, $n, $use, $t);
+            $last = end($s['events']);
+            if ($last && $last['type'] === 'pick' && !empty($last['snatched']) && random_int(0, 99) < 45) self::ev($s, 'react', ['p' => $b, 'k' => ['t3', 'e0', 'e3'][random_int(0, 2)]], $t);
             return true;
         }
         if ($s['phase'] === 'final' && $m['final']['q'] === $b) {
@@ -402,7 +404,8 @@ final class Game
         $tg = null;
         if ($type !== 'pass') {
             if (!isset(self::ACTIONS[$type])) return ['err' => 'Unbekannte Aktion.'];
-            if (self::payment($m['chips'][$p], $type) === null) return ['err' => 'Dafür fehlen dir Chips.'];
+            $freeBomb = $type === 'bombe' && ($m['bombs'][$p] ?? 0) > 0;
+            if (!$freeBomb && self::payment($m['chips'][$p], $type) === null) return ['err' => 'Dafür fehlen dir Chips.'];
             switch (self::ACTIONS[$type]['target']) {
                 case 'own':
                     $tg = is_numeric($target) ? (int)$target : -1;
@@ -445,8 +448,10 @@ final class Game
         for ($p = 0; $p < 2; $p++) {
             $a = $act[$p];
             if ($a['type'] === 'pass') { $res[$p] = ['type' => 'pass']; continue; }
-            $do[$p] = self::payment($m['chips'][$p], $a['type']);
-            $res[$p] = ['type' => $a['type'], 'target' => $a['target'], 'paid' => $do[$p], 'note' => ''];
+            $free = $a['type'] === 'bombe' && ($m['bombs'][$p] ?? 0) > 0;
+            $do[$p] = $free ? [] : self::payment($m['chips'][$p], $a['type']);
+            if ($free) $m['bombs'][$p]--;
+            $res[$p] = ['type' => $a['type'], 'target' => $a['target'], 'paid' => $do[$p], 'note' => '', 'free' => $free];
         }
         // 1) Bunker
         for ($p = 0; $p < 2; $p++) if (isset($do[$p]) && $act[$p]['type'] === 'bunker') {
@@ -539,7 +544,9 @@ final class Game
         for ($i = 0; $i < 3; $i++) $letters[] = 'BINGO'[random_int(0, 4)];
         $kept = 0;
         foreach ($letters as $l) if (count($s['m']['chips'][$p]) < self::CHIP_MAX) { $s['m']['chips'][$p][] = $l; $kept++; }
-        self::ev($s, 'scratch', ['p' => $p, 'letters' => $letters, 'kept' => $kept], $t);
+        $jackpot = $letters[0] === $letters[1] && $letters[1] === $letters[2];
+        if ($jackpot) $s['m']['bombs'][$p] = ($s['m']['bombs'][$p] ?? 0) + 1;
+        self::ev($s, 'scratch', ['p' => $p, 'letters' => $letters, 'kept' => $kept, 'jackpot' => $jackpot], $t);
         if ($s['phase'] === 'draft' || $s['phase'] === 'action') self::evaluate($s, $t);
         return ['ok' => true];
     }
@@ -710,6 +717,17 @@ final class Game
         return ['ok' => true];
     }
 
+    const REACTIONS = ['e0', 'e1', 'e2', 'e3', 'e4', 't0', 't1', 't2', 't3', 't4'];
+
+    public static function actReact(array &$s, int $p, string $k, float $now): array
+    {
+        if (!in_array($k, self::REACTIONS, true)) return ['err' => 'Unbekannte Reaktion.'];
+        if ($now - ($s['players'][$p]['react'] ?? 0) < 1.2) return ['ok' => true];
+        $s['players'][$p]['react'] = $now;
+        self::ev($s, 'react', ['p' => $p, 'k' => $k], $now);
+        return ['ok' => true];
+    }
+
     public static function actNudge(array &$s, int $p, float $now): array
     {
         if ($now - ($s['players'][$p]['nudge'] ?? 0) < self::NUDGE_GAP) return ['ok' => true];
@@ -746,7 +764,7 @@ final class Game
                     'chips' => $m['chips'][$i], 'lines' => self::completeLines($s, $i),
                     'bunker' => $m['bunker'][$i] >= $m['round'], 'extra' => $m['extra'][$i],
                     'bingoLen' => self::chipPrefix($m['chips'][$i]), 'canWin' => self::canStillWin($s, $i),
-                    'tickets' => $m['tickets'][$i] ?? 0, 'squares' => $m['squares'][$i] ?? [],
+                    'tickets' => $m['tickets'][$i] ?? 0, 'squares' => $m['squares'][$i] ?? [], 'bombs' => $m['bombs'][$i] ?? 0,
                 ];
             };
             $out['me'] = $side($p);

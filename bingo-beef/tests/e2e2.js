@@ -69,7 +69,13 @@ const until = (p, fn, arg, t = 20000) => p.waitForFunction(fn, arg, { timeout: t
   const btns = await pf.$$eval('#dock [data-act=take]', (b) => b.map((x) => x.dataset.use));
   check('Pick-Leiste zeigt Setzen/Chip-Wahl', btns.length >= 1, btns.join(','));
   const sel = await pf.evaluate(() => +document.querySelector('.mball.sel').dataset.n);
+  const pOther = P[second];
+  const sawHand = pOther.waitForFunction(() => !!document.querySelector('.grab.opp .hand'), null, { timeout: 4000, polling: 50 }).then(() => true).catch(() => false);
   await pf.locator('#dock [data-act=take]').last().click();
+  const handOk = await sawHand;
+  await sleep(200);
+  await shot(pOther, second === 'A' ? '05b-hand-phone' : '05b-hand-ipad');
+  check('Gegner sieht eine Hand, die die Kugel wegnimmt', handOk);
   await sleep(600);
   const vf2 = await V(pf);
   check('Pick ausgeführt, Gegner ist dran', !vf2.market.includes(sel) && vf2.turn === 'opp', `genommen ${sel}`);
@@ -189,6 +195,34 @@ const until = (p, fn, arg, t = 20000) => p.waitForFunction(fn, arg, { timeout: t
   await until(mover, () => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('stupst')), null, 5000);
   check('Anstupsen kommt beim Gegner an', true);
 
+  // ---- Reaktionen: Emoji und Spruch erscheinen sofort beim Gegner ----
+  await pa.click('.reactbtn');
+  await pa.waitForSelector('.reactpop');
+  await shot(pa, '14b-reaktionen-phone');
+  const emoOk = pb.waitForFunction(() => !!document.querySelector('.emofly'), null, { timeout: 4000, polling: 50 }).then(() => true).catch(() => false);
+  await pa.click('.reactpop [data-k="e1"]');
+  check('Emoji erscheint beim Gegner', await emoOk);
+  await sleep(300); await shot(pb, '14c-emoji-ipad');
+  await sleep(1400);
+  const sayOk = pb.waitForFunction(() => (document.querySelector('.saybubble')?.textContent || '').includes('langsam'), null, { timeout: 4000, polling: 50 }).then(() => true).catch(() => false);
+  await pa.click('.reactbtn'); await pa.click('.reactpop [data-k="t0"]');
+  check('Sprechblase erscheint beim Gegner', await sayOk);
+  await sleep(300); await shot(pb, '14d-spruch-ipad');
+
+  // ---- Gratis-Bombe (Rubbellos-Jackpot) ----
+  await runUntil((a) => a.phase === 'action', 60, false);
+  tweak(code, '$m=&$s["m"]; $m["bombs"][0]=1; $m["chips"][0]=[]; $m["marked"][1][3]=true; $m["frozen"][1]=[]; $m["bunker"][1]=0;');
+  await sleep(1300);
+  await shot(pa, '14e-gratisbombe-phone');
+  check('Bombe zeigt GRATIS und ist ohne Chips wählbar', await pa.isEnabled('#actsheet .act[data-t="bombe"]') && /GRATIS/.test(await pa.textContent('#actsheet .act[data-t="bombe"]')));
+  await pa.click('#actsheet .act[data-t="bombe"]');
+  await pa.click('#card-opp .cell[data-i="3"]', { force: true });
+  await pa.click('#actsheet [data-act=confirmact]');
+  await pb.locator('#actsheet [data-act=pass]').click({ force: true });
+  await until(pa, () => window.__bbView().phase !== 'action', null, 6000);
+  va = await V(pa);
+  check('Gratis-Bombe wirkt und ist verbraucht', va.me.bombs === 0 && va.opp.marked[3] === false);
+
   // ---- Viereck → Rubbellos → freirubbeln ----
   await runUntil((a) => a.phase === 'draft' && a.turn === 'me', 60, true);
   // Felder 0,1,5 von A gestempelt, Zahl von Feld 6 liegt aus; A hat keine Chips
@@ -202,12 +236,18 @@ const until = (p, fn, arg, t = 20000) => p.waitForFunction(fn, arg, { timeout: t
   await sleep(400);
   await shot(pa, '15a-viereck-phone');
   check('Viereck gibt ein Rubbellos (Knopf sichtbar)', await pa.isVisible('.ticketbtn'));
-  await pa.click('.ticketbtn');
+  await pa.click('.ticketbtn', { force: true });
   await pa.waitForSelector('.scratch canvas');
   await sleep(400);
   await shot(pa, '15b-rubbellos-phone');
   // Mit dem Finger rubbeln (Zickzack über das Feld)
   const box = await pa.locator('.t-field canvas').boundingBox();
+  // Erst nur die linke Hälfte rubbeln – das darf noch nicht reichen
+  await pa.mouse.move(box.x + 5, box.y + 10); await pa.mouse.down();
+  for (let row = 0; row < 6; row++) for (let i = 0; i <= 6; i++) await pa.mouse.move(box.x + (row % 2 ? (6 - i) : i) * box.width / 12, box.y + 8 + row * (box.height - 16) / 5);
+  await pa.mouse.up(); await sleep(300);
+  await shot(pa, '15b2-halb-gerubbelt-phone');
+  check('Halb gerubbelt reicht nicht (Los bleibt zu)', !(await pa.$('.scratch [data-act=scratchclose]')));
   await pa.mouse.move(box.x + 5, box.y + 10); await pa.mouse.down();
   for (let row = 0; row < 6; row++) for (let i = 0; i <= 12; i++) {
     const x = box.x + (row % 2 ? (12 - i) : i) * box.width / 12, y = box.y + 8 + row * (box.height - 16) / 5;

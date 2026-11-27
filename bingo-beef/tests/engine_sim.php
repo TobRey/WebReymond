@@ -5,7 +5,7 @@ require __DIR__ . '/../app/config.php';
 require __DIR__ . '/../app/lib/game.php';
 function fail($m, $s) { fwrite(STDERR, "FEHLER: $m\n" . json_encode(array_diff_key($s['m'], ['bag' => 1])) . "\n"); exit(1); }
 $N = (int)($argv[1] ?? 500);
-$st = ['matches' => 0, 'scratch' => 0, 'scratchEnd' => 0, 'how' => [], 'finals' => 0, 'catchUp' => 0, 'draws' => 0, 'rounds' => 0, 'maxRounds' => 0, 'blocked' => 0, 'eis' => 0, 'bombe' => 0, 'joker' => 0, 'tausch' => 0, 'nachlegen' => 0, 'bunker' => 0, 'snatch' => 0, 'rejectedTurn' => 0];
+$st = ['matches' => 0, 'jackpot' => 0, 'freeBomb' => 0, 'scratch' => 0, 'scratchEnd' => 0, 'how' => [], 'finals' => 0, 'catchUp' => 0, 'draws' => 0, 'rounds' => 0, 'maxRounds' => 0, 'blocked' => 0, 'eis' => 0, 'bombe' => 0, 'joker' => 0, 'tausch' => 0, 'nachlegen' => 0, 'bunker' => 0, 'snatch' => 0, 'rejectedTurn' => 0];
 $now = 1.0;
 $s = Game::newRoom('TESTAA', 'A', 'x', $now);
 $s['players'][1] = Game::newPlayer('B', 'y', $now);
@@ -19,6 +19,7 @@ while ($st['matches'] < $N) {
     if (count($all) !== 75 || count(array_unique($all)) !== 75) fail('Kugeln verloren/doppelt: ' . count($all), $s);
     for ($p = 0; $p < 2; $p++) {
         if (count($m['chips'][$p]) > 5) fail('zu viele Chips', $s);
+        if ($m['bombs'][$p] < 0) fail('negative Gratis-Bomben', $s);
         if (!$m['marked'][$p][12] || $m['cards'][$p][12] !== 0) fail('Mitte', $s);
         foreach ($m['frozen'][$p] as $c => $l) if ($c == 12 || !$m['marked'][$p][$c]) fail('Eis ungültig', $s);
         foreach ($m['taken'] as $n => [$tp, $use]) if ($use === 'set' && $tp === $p && !in_array((int)$n, $m['cards'][$p], true)) fail('gesetzt, nicht auf Karte', $s);
@@ -43,7 +44,9 @@ while ($st['matches'] < $N) {
     foreach ($s['events'] as $e) {
         if ($e['id'] <= $seen) continue; $seen = $e['id'];
         if ($e['type'] === 'pick' && $e['snatched']) $st['snatch']++;
-        if ($e['type'] === 'reveal') foreach ($e['res'] as $r) if ($r && $r['type'] !== 'pass') { if ($r['note'] === 'blocked') $st['blocked']++; elseif (!$r['note']) $st[$r['type']]++; }
+        if ($e['type'] === 'scratch' && $e['jackpot']) $st['jackpot']++;
+        if ($e['type'] === 'reveal') foreach ($e['res'] as $r) if ($r && $r['type'] !== 'pass') {
+            if (!empty($r['free'])) $st['freeBomb']++; if ($r['note'] === 'blocked') $st['blocked']++; elseif (!$r['note']) $st[$r['type']]++; }
     }
     if ($s['phase'] === 'final') {
         $st['finals']++;
@@ -75,7 +78,7 @@ while ($st['matches'] < $N) {
             $q = 1 - $p; $mm = $s['m'];
             $opts = [['pass', null]];
             foreach (array_keys(Game::ACTIONS) as $ty) {
-                if (Game::payment($mm['chips'][$p], $ty) === null) continue;
+                if (Game::payment($mm['chips'][$p], $ty) === null && !($ty === 'bombe' && $mm['bombs'][$p] > 0)) continue;
                 if ($ty === 'eis' || $ty === 'bombe') { $c = array_values(array_diff(array_keys(array_filter($mm['marked'][$q])), [12])); if ($ty === 'bombe') foreach (Game::completeLines($s, $q) as $li) $c = array_values(array_diff($c, Game::lines()[$li])); if ($c) $opts[] = [$ty, $c[array_rand($c)]]; }
                 elseif ($ty === 'joker') { $c = array_keys(array_filter($mm['marked'][$p], fn($x) => !$x)); if ($c) $opts[] = [$ty, $c[array_rand($c)]]; }
                 elseif ($ty === 'tausch') { for ($i = 0; $i < 24; $i++) foreach ([1, 5] as $d) { $j = $i + $d; if ($j < 25 && ($d === 5 || $i % 5 < 4) && $i != 12 && $j != 12 && !$mm['marked'][$p][$i] && !$mm['marked'][$p][$j]) { $opts[] = [$ty, [$i, $j]]; break 2; } } }

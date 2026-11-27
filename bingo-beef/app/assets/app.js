@@ -44,6 +44,11 @@
     bombe: { n: 'Bombe', d: 'Löscht eine Markierung beim Gegner (nicht in fertigen Linien). Die Kugel kommt zurück in den Sack.', cost: ['X', 'X', 'X'], t: 'Tippe ein markiertes Gegnerfeld ausserhalb fertiger Linien.' },
   };
   const ACT_ORDER = ['bunker', 'eis', 'nachlegen', 'joker', 'tausch', 'bombe'];
+  const REACT = { e0: '😂', e1: '🔥', e2: '😱', e3: '😎', e4: '🥩', t0: 'Alter, bist du langsam …', t1: 'Scheisse!!', t2: '%@#€&$!!', t3: 'Haha, geschnappt! 😏', t4: 'Das war nur Glück!' };
+  const HAND = `<svg viewBox="0 0 64 70" class="hand" aria-hidden="true">
+    <g class="h-open"><rect x="14" y="6" width="8" height="26" rx="4"/><rect x="23" y="2" width="8" height="30" rx="4"/><rect x="32" y="3" width="8" height="29" rx="4"/><rect x="41" y="8" width="8" height="24" rx="4"/><rect x="3" y="26" width="16" height="9" rx="4.5" transform="rotate(35 11 30)"/><rect x="12" y="24" width="38" height="30" rx="12"/></g>
+    <g class="h-fist"><rect x="12" y="22" width="40" height="32" rx="13"/><path d="M18 26h28M18 34h28" stroke-width="2.5"/><rect x="6" y="32" width="14" height="9" rx="4.5"/></g>
+    <rect class="cuff" x="16" y="52" width="32" height="12" rx="4"/></svg>`;
   const LINES = (() => {
     const a = [];
     for (let r = 0; r < 5; r++) a.push([0, 1, 2, 3, 4].map((c) => r * 5 + c));
@@ -215,7 +220,7 @@
     <li>Eine Kugel kannst du auf deine Karte <b>setzen</b> (wenn die Zahl drauf ist) oder als <b>Chip</b> behalten. Genommene Kugeln sind für den Gegner weg – du kannst ihm also Zahlen <b>wegschnappen</b>.</li>
     <li>Danach wählen beide <b>verdeckt</b> eine Aktion (oder passen). Bezahlt wird mit Chips; die Buchstaben B-I-N-G-O stehen für die Aktionen.</li>
     <li><b>Sieg:</b> 2 fertige Linien (Reihe, Spalte, Diagonale) <b>oder Chip-BINGO</b>: 5 Chips in der Reihenfolge <b>B-I-N-G-O</b>. Eingefrorene Felder zählen nicht.</li>
-    <li><b>Viereck:</b> 4 gestempelte Felder im Quadrat (2×2) = ein <b>Rubbellos</b> mit 3 zufälligen Chips.</li>
+    <li><b>Viereck:</b> 4 gestempelte Felder im Quadrat (2×2) = ein <b>Rubbellos</b> mit 3 zufälligen Chips. 3 gleiche Buchstaben = <b>Jackpot</b>: eine Gratis-Bombe gegen den Gegner.</li>
     <li>Wer zuerst so weit ist, hat sofort BINGO – der Gegner bekommt aber noch <b>einen letzten Zug</b>, um gleichzuziehen. Kann jemand gar nicht mehr gewinnen, ist das Match sofort vorbei.</li>
     <li>Kein Zeitlimit: Die Partie wartet. Du kannst den Gegner anstupsen – oder über den Tag verteilt spielen.</li></ul>`;
 
@@ -303,6 +308,7 @@
         <div class="roundinfo"><b id="rnd">RUNDE 1</b><span id="bag"></span></div>
         <div class="hdr-btns">
           <button class="iconbtn ticketbtn hidden" data-act="scratch" aria-label="Rubbellos aufrubbeln">${ICON.ticket}<b>0</b></button>
+          <button class="iconbtn reactbtn" data-act="reactmenu" aria-label="Reaktion senden">😀</button>
           <button class="iconbtn" data-act="sack" aria-label="Kugelsack-Übersicht">${ICON.sack}</button>
           <button class="iconbtn txt" data-act="rules" aria-label="Regeln">?</button>
           ${muteBtn()}
@@ -396,6 +402,8 @@
     if (v.phase === 'lobby') { renderLobby(v); processEvents(v, true); return; }
     if (S.screen !== 'game' || S.matchNo !== v.matchNo) buildGame(v);
     const quiet = S.firstGameRender;
+    S.mkRects = {};
+    $$('#market .mball').forEach((b) => { const r = b.querySelector('.ball')?.getBoundingClientRect(); if (r && r.width) S.mkRects[b.dataset.n] = { x: r.left, y: r.top, w: r.width, h: r.height }; });
     renderGame(v, quiet);
     processEvents(v, quiet);
     S.firstGameRender = false;
@@ -411,6 +419,7 @@
     titleTimer = setInterval(() => { document.title = (on = !on) ? '● Du bist dran!' : 'BINGO BEEF'; if (!document.hidden) { clearInterval(titleTimer); document.title = 'BINGO BEEF'; } }, 900);
   }
   function processEvents(v, quiet) {
+    S.flyDelay = 0;
     for (const e of v.events || []) {
       if (e.id <= S.lastEv) continue;
       S.lastEv = e.id;
@@ -457,6 +466,7 @@
     if (side.bunker) h += `<span class="badge">${ICON.bunker}BUNKER</span>`;
     if (side.extra) h += '<span class="badge n">+1 KUGEL</span>';
     if (side.tickets) h += `<span class="badge tk">${ICON.ticket}${side.tickets}</span>`;
+    if (side.bombs) h += `<span class="badge bm">${ICON.bombe}${side.bombs}</span>`;
     return h;
   }
   function chipHtml(l, cls = '') { return `<span class="chip ${cls}" data-l="${l}">${l}</span>`; }
@@ -644,9 +654,11 @@
   }
 
   function costHtml(type) {
+    if (type === 'bombe' && S.view && S.view.me.bombs > 0) return '<span class="free">GRATIS</span>';
     return ACT[type].cost.map((c) => c === '*' || c === 'X' ? `<span class="chip any">${c === '*' ? '+1' : '≠'}</span>` : chipHtml(c)).join('');
   }
   function canAfford(chips, type) {
+    if (type === 'bombe' && S.view && S.view.me.bombs > 0 && S.view.phase !== 'final') return true;
     const cnt = {}; chips.forEach((c) => (cnt[c] = (cnt[c] || 0) + 1));
     if (type === 'bombe') return Object.keys(cnt).length >= 3;
     if (type === 'joker') return (cnt.G || 0) >= 1 && chips.length >= 2;
@@ -804,6 +816,7 @@
         if (e.round > 1) banner(`RUNDE ${e.round}<small>${e.first === 'me' ? 'Du wählst zuerst' : opName + ' wählt zuerst'}</small>`, 'mustard', 1300);
         break;
       case 'pick':
+        flyPick(e, v);
         if (e.who === 'me') {
           Snd.play(e.use === 'set' ? 'set' : 'chip');
           if (e.snatched) { toast(`Geschnappt! ${opName} braucht die ${e.n} jetzt vergeblich.`); fxCell('opp', e.oppCell, 'crack'); }
@@ -815,7 +828,7 @@
         break;
       case 'line':
         if (e.who === 'me') { Snd.play('line'); banner(`LINIE!<small>${lineName(e.line)}</small>`, 'teal', 1500); }
-        else toast(`${opName} hat eine Linie: ${lineName(e.line)}`);
+        else { Snd.play('opp'); banner(`${opName}: LINIE!<small>${lineName(e.line)}</small>`, 'opp', 1700); }
         break;
       case 'line_lost': toast(e.who === 'me' ? `Deine ${lineName(e.line)} zählt gerade nicht.` : `${opName}s ${lineName(e.line)} zählt gerade nicht.`); break;
       case 'thaw': fxCell(e.who, e.cell, 'thaw', 800); break;
@@ -823,11 +836,11 @@
       case 'square':
         e.cells.forEach((c, k) => fxCell(e.who, c, 'sqfx', 1300, k * 90));
         if (e.who === 'me') { Snd.play('coin'); banner('VIERECK!<small>Du bekommst ein Rubbellos</small>', 'mustard', 1700); }
-        else toast(`${opName} hat ein Viereck – und ein Rubbellos.`);
+        else banner(`${opName}: VIERECK!<small>bekommt ein Rubbellos</small>`, 'opp', 1600);
         break;
       case 'scratch':
-        if (e.who === 'me') openScratch(e.letters, e.kept);
-        else toast(`${opName} rubbelt: ${e.letters.join(' ')}${e.kept < 3 ? ' (Chips voll)' : ''}`);
+        if (e.who === 'me') openScratch(e.letters, e.kept, e.jackpot);
+        else oppScratch(opName, e);
         break;
       case 'final_turn': {
         const why = e.reason === 'bingo' ? 'CHIP-BINGO' : '2 LINIEN';
@@ -836,6 +849,7 @@
         else banner(`LETZTER ZUG!<small>${opName} hat ${why} – zieh gleich!</small>`, '', 2400);
         break;
       }
+      case 'react': showReact(e.who, e.k, opName); break;
       case 'nudge':
         if (e.who === 'opp') { Snd.play('nudge'); const g = $('#g'); g.classList.remove('nudged'); void g.offsetWidth; g.classList.add('nudged'); toast(`${opName} stupst dich an!`); if (document.hidden) flashTitle(); }
         else toast('Angestupst.');
@@ -959,6 +973,7 @@
     }
     if (v.phase === 'final' && v.final.turn === 'me') return h('final' + v.matchNo, `<b>Letzter Zug!</b> ${opName()} hat ${v.final.reason === 'bingo' ? 'Chip-BINGO' : '2 Linien'}. Du darfst noch einmal: Nimm die Kugel, die dir fehlt – oder spiel danach Joker bzw. Tausch. Sonst ist das Match vorbei.`, 'worried');
     if (v.phase === 'final') return null;
+    if (v.me.bombs > 0) return h('freebomb', `<b>Jackpot!</b> Du hast eine <b>Gratis-Bombe</b>. In der Aktionsphase kannst du die Bombe ohne Chips zünden.`, 'wave');
     if (v.me.tickets > 0) return h('ticket', `<b>Viereck!</b> Vier gestempelte Felder im Quadrat bringen ein <b>Rubbellos</b>. Tippe oben auf das Los und rubbel 3 zufällige Chips frei!`, 'wave');
     if (v.opp.bingoLen >= 3 && v.opp.bingoLen === v.opp.chips.length) return h('oppChips', `Achtung! ${opName()} hat schon ${kw(v.opp.chips.join('-'))} in der Chip-Reihe. Ihm fehlt nur noch ${v.opp.bingoLen === 3 ? 'G und O' : 'das O'} – schnapp ihm die Kugeln mit ${kw(L[v.opp.bingoLen])} weg!`, 'worried');
     if (v.me.bingoLen >= 2 && v.me.bingoLen === v.me.chips.length) return h('myChips', `Deine Chips ergeben schon ${kw(v.me.chips.join('-'))}! Nimm als Nächstes eine Kugel mit ${kw(L[v.me.bingoLen])} als Chip – dann kommst du dem Chip-BINGO näher.`, 'wave');
@@ -1062,9 +1077,100 @@
     }, v.phase === 'action' ? 900 : 1300);
   }
 
+  // ---------- Kugel-Flug & Hand ----------
+  /** Zeigt, welche Kugel genommen wurde: beim Gegner greift eine Hand zu und trägt sie weg. */
+  function flyPick(e, v) {
+    const from = S.mkRects && S.mkRects[e.n];
+    if (!from || RM.matches) return;
+    const opp = e.who === 'opp';
+    let to = null;
+    if (e.use === 'set' && e.cell !== null) to = cellEl(e.who, e.cell)?.getBoundingClientRect();
+    else if (e.use === 'chip') to = $(opp ? '#ch-opp' : '#cr-me')?.getBoundingClientRect();
+    const tx = to ? to.left + to.width / 2 - (from.x + from.w / 2) : 0;
+    const ty = to ? to.top + to.height / 2 - (from.y + from.h / 2) : -from.y - 120;
+    const delay = S.flyDelay || 0;
+    S.flyDelay = delay + (opp ? 1100 : 300);
+    const box = document.createElement('div');
+    box.className = 'grab' + (opp ? ' opp' : '');
+    Object.assign(box.style, { left: from.x + 'px', top: from.y + 'px', width: from.w + 'px', height: from.h + 'px' });
+    box.innerHTML = `<span class="ball" data-l="${letterOf(e.n)}" style="width:100%;height:100%"><span class="ball-l">${letterOf(e.n)}</span><span class="ball-n">${e.n}</span></span>${e.snatched ? `<span class="grab-tag">${opp ? 'GESCHNAPPT!' : 'WEG!'}</span>` : ''}${opp ? HAND : ''}`;
+    document.body.appendChild(box);
+    const done = () => box.parentNode && box.parentNode.removeChild(box);
+    if (!box.animate) { setTimeout(done, delay + 1200); return; }
+    box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay, fill: 'both' });
+    const hand = box.querySelector('.hand');
+    const travel = () => {
+      const a = box.animate([
+        { transform: 'translate(0,0) scale(1)', opacity: 1 },
+        { transform: `translate(${tx * 0.5}px,${ty * 0.5 - 30}px) scale(1.1)`, opacity: 1, offset: 0.45 },
+        { transform: `translate(${tx}px,${ty}px) scale(.35)`, opacity: 0.2 },
+      ], { duration: opp ? 800 : 520, easing: 'cubic-bezier(.4,0,.5,1)', fill: 'forwards' });
+      a.onfinish = done;
+    };
+    if (hand) {
+      const h = hand.animate([{ transform: 'translate(-50%,-150%) rotate(180deg)', opacity: 0 }, { transform: 'translate(-50%,-62%) rotate(180deg)', opacity: 1 }], { duration: 380, delay, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' });
+      h.onfinish = () => { hand.classList.add('fist'); Snd.play(e.snatched ? 'snatch' : 'opp'); setTimeout(travel, 160); };
+    } else setTimeout(travel, delay + 60);
+  }
+
+  /** Gegner rubbelt: kleines Los mit seinen 3 Buchstaben. */
+  function oppScratch(opName, e) {
+    const g = $('#g'); if (!g) return;
+    const el = document.createElement('div');
+    el.className = 'oppscratch' + (e.jackpot ? ' jackpot' : '');
+    el.innerHTML = `<b>${opName} rubbelt</b><div>${e.letters.map((l, i) => `<span class="chip" data-l="${l}" style="--k:${i}">${l}</span>`).join('')}</div>${e.jackpot ? '<em>JACKPOT – Gratis-Bombe!</em>' : e.kept < 3 ? '<em>Chips voll – Rest verfällt</em>' : ''}`;
+    g.appendChild(el);
+    Snd.play(e.jackpot ? 'bomb' : 'coin');
+    setTimeout(() => el.classList.add('out'), 2300);
+    setTimeout(() => el.parentNode && el.parentNode.removeChild(el), 2700);
+  }
+
+  // ---------- Reaktionen ----------
+  function toggleReactMenu(force) {
+    const g = $('#g'); if (!g) return;
+    let pop = $('.reactpop', g);
+    const open = force === undefined ? !pop : force;
+    if (!open) { if (pop) pop.parentNode.removeChild(pop); return; }
+    if (pop) return;
+    pop = document.createElement('div');
+    pop.className = 'reactpop';
+    pop.innerHTML = `<div class="r-emo">${['e0', 'e1', 'e2', 'e3', 'e4'].map((k) => `<button data-act="react" data-k="${k}" aria-label="${REACT[k]}">${REACT[k]}</button>`).join('')}</div>
+      <div class="r-txt">${['t0', 't1', 't2', 't3', 't4'].map((k) => `<button data-act="react" data-k="${k}">${esc(REACT[k])}</button>`).join('')}</div>`;
+    g.appendChild(pop);
+    const btn = $('.reactbtn').getBoundingClientRect();
+    pop.style.top = btn.bottom + 8 + 'px';
+    pop.style.right = Math.max(8, innerWidth - btn.right - 40) + 'px';
+  }
+  function showReact(who, k, opName) {
+    const g = $('#g'); if (!g || !REACT[k]) return;
+    const area = (who === 'opp' ? $('.theirs') : $('#card-me'))?.getBoundingClientRect();
+    if (!area) return;
+    Snd.play(who === 'opp' ? 'nudge' : 'select');
+    if (k[0] === 'e') {
+      for (let i = 0; i < (RM.matches ? 1 : 6); i++) {
+        const e = document.createElement('div');
+        e.className = 'emofly' + (i ? ' small' : '');
+        e.textContent = REACT[k];
+        const x = area.left + area.width * (i ? Math.random() : 0.5), y = area.top + area.height * 0.55;
+        Object.assign(e.style, { left: x + 'px', top: y + 'px', animationDelay: i * 0.08 + 's', '--dx': (Math.random() * 80 - 40) + 'px' });
+        document.body.appendChild(e);
+        setTimeout(() => e.parentNode && e.parentNode.removeChild(e), 2400);
+      }
+    } else {
+      $$('.saybubble.' + who).forEach((x) => x.parentNode.removeChild(x));
+      const b = document.createElement('div');
+      b.className = 'saybubble ' + who;
+      b.innerHTML = `<small>${who === 'opp' ? opName : 'Du'}</small>${esc(REACT[k])}`;
+      Object.assign(b.style, { left: Math.min(innerWidth - 230, Math.max(10, area.left + 20)) + 'px', top: Math.max(10, area.top + (who === 'opp' ? area.height - 12 : 4)) + 'px' });
+      document.body.appendChild(b);
+      setTimeout(() => b.classList.add('out'), 2600);
+      setTimeout(() => b.parentNode && b.parentNode.removeChild(b), 3000);
+    }
+  }
+
   // ---------- Rubbellos ----------
   function closeScratch() { const el = $('.scratch'); if (el) el.parentNode.removeChild(el); S.scratchFinish = null; }
-  function openScratch(letters, kept) {
+  function openScratch(letters, kept, jackpot) {
     const g = $('#g'); if (!g) return;
     closeScratch();
     const el = document.createElement('div');
@@ -1095,7 +1201,8 @@
       cv.classList.add('gone');
       $$('.t-slots .chip', el).forEach((c, i) => setTimeout(() => c.classList.add('pop'), i * 140));
       Snd.play('coin');
-      $('.t-res', el).innerHTML = kept === 3 ? `<b>+3 Chips!</b> ${letters.join(' · ')}` : kept ? `<b>+${kept} Chip${kept === 1 ? '' : 's'}</b> – ${3 - kept} verfallen (max. 5 Chips)` : 'Deine Chips sind voll (5) – diesmal verfällt alles.';
+      if (jackpot) { setTimeout(() => { Snd.play('win'); banner('JACKPOT!<small>3 gleiche – Gratis-Bombe!</small>', 'mustard', 2200); }, 500); el.querySelector('.ticket').classList.add('jackpot'); }
+      $('.t-res', el).innerHTML = (jackpot ? `<b class="jp">JACKPOT! 3× ${letters[0]} = Gratis-Bombe gegen den Gegner!</b><br>` : '') + (kept === 3 ? `<b>+3 Chips!</b> ${letters.join(' · ')}` : kept ? `<b>+${kept} Chip${kept === 1 ? '' : 's'}</b> – ${3 - kept} verfallen (max. 5 Chips)` : 'Deine Chips sind voll (5) – diesmal verfällt alles.');
       $('.t-btns', el).innerHTML = '<button class="btn mustard" data-act="scratchclose">Einsacken</button>';
     };
     S.scratchFinish = finish;
@@ -1108,14 +1215,15 @@
     const rub = (ev) => {
       if (!down || done) return;
       const [x, y] = pos(ev);
-      ctx.lineWidth = 34 * dpr; ctx.lineCap = 'round';
+      ctx.lineWidth = 30 * dpr; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(...(last || [x, y])); ctx.lineTo(x + 0.1, y); ctx.stroke();
       last = [x, y];
-      if (++moves % 6 === 0) { Snd.play('scratch'); if (clearedRatio() > 0.5) finish(); }
+      if (++moves % 6 === 0) { Snd.play('scratch'); if (clearedRatio() > 0.78) finish(); }
     };
     cv.addEventListener('pointerdown', (ev) => { down = true; last = null; if (cv.setPointerCapture) cv.setPointerCapture(ev.pointerId); rub(ev); });
     cv.addEventListener('pointermove', rub);
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => cv.addEventListener(t, () => { down = false; last = null; }));
+    ['pointerup', 'pointercancel'].forEach((t) => cv.addEventListener(t, () => { down = false; last = null; }));
+    cv.addEventListener('pointerleave', () => { last = null; });
     if (RM.matches) finish();
   }
 
@@ -1211,6 +1319,8 @@
       }
       case 'pass': el.disabled = true; await act('act', { type: 'pass' }); break;
       case 'scratch': if ($('.scratch')) break; el.disabled = true; await act('scratch'); el.disabled = false; break;
+      case 'reactmenu': toggleReactMenu(); break;
+      case 'react': toggleReactMenu(false); await act('react', { k: el.dataset.k }); break;
       case 'scratchall': if (S.scratchFinish) S.scratchFinish(); break;
       case 'scratchclose': closeScratch(); break;
       case 'finalskip': el.disabled = true; await act('act', { type: 'pass' }); break;
@@ -1232,6 +1342,7 @@
     }
   }
   app.addEventListener('click', (ev) => {
+    if ($('.reactpop') && !ev.target.closest('.reactpop') && !ev.target.closest('.reactbtn')) toggleReactMenu(false);
     const el = ev.target.closest('[data-act]');
     if (!el || el.disabled) return;
     ev.preventDefault();

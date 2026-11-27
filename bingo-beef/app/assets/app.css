@@ -545,3 +545,60 @@ background:radial-gradient(circle at 34% 28%,#fff 0 10%,transparent 11%),radial-
 .t-field canvas.gone{opacity:0;pointer-events:none}
 .t-res{min-height:1.3em;font-size:15px;font-weight:600}
 .t-btns{display:flex;gap:10px}
+
+/* ---------- Kugel-Flug mit Hand ---------- */
+.grab{position:fixed;z-index:88;pointer-events:none;will-change:transform}
+.grab .ball{box-shadow:0 0 0 4px #fff,0 8px 18px rgba(59,36,24,.45)}
+.grab.opp .ball{box-shadow:0 0 0 4px var(--red),0 8px 18px rgba(59,36,24,.45)}
+.grab-tag{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%) rotate(-6deg);font-family:var(--px);font-size:8px;background:var(--red);color:#fff;padding:3px 5px;white-space:nowrap;box-shadow:0 0 0 2px var(--brown)}
+.hand{position:absolute;left:50%;top:0;width:150%;height:auto;transform:translate(-50%,-150%) rotate(180deg);transform-origin:50% 50%;overflow:visible;filter:drop-shadow(2px 3px 0 rgba(59,36,24,.35))}
+.hand rect,.hand path{fill:#fff;stroke:var(--brown);stroke-width:3}
+.hand .cuff{fill:var(--red)}
+.hand .h-fist{display:none}
+.hand.fist .h-open{display:none}.hand.fist .h-fist{display:inline}
+
+/* ---------- Gegner-Effekte ---------- */
+.banner.opp{background:var(--brown);color:var(--mustard)}
+.oppscratch{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:44;background:linear-gradient(180deg,#fff3c4,#ffe08a);padding:12px 16px;border-radius:8px;box-shadow:0 0 0 3px var(--brown),6px 6px 0 3px var(--brown);text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;animation:revealin .45s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+.oppscratch b{font-family:var(--px);font-size:10px;color:var(--red)}
+.oppscratch div{display:flex;gap:8px}
+.oppscratch .chip{width:40px;height:40px;font-size:14px;animation:chipin .5s cubic-bezier(.2,1.8,.4,1) both;animation-delay:calc(var(--k)*.15s + .2s)}
+.oppscratch em{font-style:normal;font-weight:800;font-size:12px}
+.oppscratch.jackpot{box-shadow:0 0 0 3px var(--brown),6px 6px 0 3px var(--brown),0 0 0 9px var(--red)}
+.oppscratch.out{animation:fadeout .4s forwards}
+.ticket.jackpot{animation:jackpot .6s ease-in-out 3}
+@keyframes jackpot{50%{box-shadow:0 0 0 4px var(--brown),8px 8px 0 4px var(--brown),0 0 30px 10px #ffd23f;transform:scale(1.04) rotate(-1deg)}}
+.t-res .jp{color:var(--red)}
+.badge.bm{background:var(--red);color:#fff}
+.act .free{font-family:var(--px);font-size:7px;background:var(--red);color:#fff;padding:3px 4px}
+
+/* ---------- Rubbellos-Knopf: auffällig ---------- */
+.ticketbtn{animation:tkbounce 1s cubic-bezier(.3,1.6,.5,1) infinite!important;z-index:3}
+.ticketbtn::after{content:"";position:absolute;inset:-4px;border-radius:12px;border:3px solid var(--mustard);animation:tkring 1s ease-out infinite;pointer-events:none}
+@keyframes tkbounce{0%,100%{transform:translateY(0) scale(1) rotate(0)}30%{transform:translateY(-6px) scale(1.18) rotate(-10deg)}55%{transform:translateY(0) scale(1.05) rotate(8deg)}75%{transform:scale(1.1) rotate(-4deg)}}
+@keyframes tkring{0%{transform:scale(1);opacity:1}100%{transform:scale(1.7);opacity:0}}
+.ticketbtn svg{filter:drop-shadow(0 0 4px #fff)}
+
+/* ---------- Reaktionen ---------- */
+.reactbtn{font-size:20px!important}
+.reactpop{position:fixed;z-index:92;width:min(300px,calc(100vw - 16px));background:var(--paper);border-radius:8px;padding:10px;box-shadow:0 0 0 3px var(--brown),6px 6px 0 3px var(--brown);display:flex;flex-direction:column;gap:8px;animation:revealin2 .25s}
+.r-emo{display:flex;justify-content:space-between}
+.r-emo button{font-size:30px;width:48px;height:48px;border-radius:10px;background:#fff;box-shadow:0 0 0 2px var(--brown)}
+.r-emo button:active{transform:scale(.9)}
+.r-txt{display:flex;flex-direction:column;gap:6px}
+.r-txt button{min-height:40px;text-align:left;padding:0 12px;font-weight:700;font-size:14px;background:#fff;border-radius:6px;box-shadow:0 0 0 2px var(--brown)}
+.r-txt button:active{background:var(--mustard)}
+.emofly{position:fixed;z-index:93;font-size:68px;line-height:1;pointer-events:none;transform:translate(-50%,-50%);animation:emofly 2.2s cubic-bezier(.2,.9,.3,1) forwards;text-shadow:0 4px 0 rgba(59,36,24,.25)}
+.emofly.small{font-size:30px}
+@keyframes emofly{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}15%{transform:translate(-50%,-80%) scale(1.25);opacity:1}100%{transform:translate(calc(-50% + var(--dx,0px)),-320%) scale(.9);opacity:0}}
+.saybubble{position:fixed;z-index:93;max-width:220px;background:#fff;color:var(--brown);font-weight:800;font-size:16px;line-height:1.3;padding:10px 14px;border-radius:14px;box-shadow:0 0 0 3px var(--brown),4px 4px 0 3px var(--brown);pointer-events:none;animation:sayin .35s cubic-bezier(.2,1.6,.4,1)}
+.saybubble small{display:block;font-family:var(--px);font-size:7px;color:var(--red);margin-bottom:4px}
+.saybubble::after{content:"";position:absolute;left:22px;top:-12px;border:8px solid transparent;border-bottom:10px solid var(--brown)}
+.saybubble.me::after{top:auto;bottom:-14px;border-bottom-color:transparent;border-top:10px solid var(--brown)}
+.saybubble.me{transform:translateY(-110%)}
+.saybubble.out{animation:fadeout .4s forwards}
+@keyframes sayin{from{transform:scale(.3);opacity:0}}
+.saybubble.me{animation:sayin2 .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes sayin2{from{transform:translateY(-110%) scale(.3);opacity:0}to{transform:translateY(-110%)}}
+@media (max-width:599px) and (orientation:portrait){.hdr-btns{gap:5px}.hdr .iconbtn{width:36px;height:36px}.reactbtn{font-size:18px!important}}
+@media (prefers-reduced-motion:reduce){.ticketbtn,.ticketbtn::after{animation:none!important}}

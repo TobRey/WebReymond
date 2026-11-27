@@ -123,6 +123,9 @@ try {
             case 'bot':
                 $changed = Game::botStep($s, $now);
                 break;
+            case 'react':
+                $r = Game::actReact($s, $p, (string)($in['k'] ?? ''), $now);
+                $changed = true; break;
             case 'scratch':
                 $r = Game::actScratch($s, $p, $now);
                 $changed = true; break;
