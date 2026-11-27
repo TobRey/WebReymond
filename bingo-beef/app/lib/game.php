@@ -116,7 +116,7 @@ final class Game
             'bag' => $bag, 'market' => [], 'round' => 0, 'order' => [], 'pickIdx' => 0,
             'first' => random_int(0, 1), 'chips' => [[], []], 'taken' => [],
             'bunker' => [0, 0], 'extra' => [false, false], 'act' => [null, null],
-            'linesDone' => [[], []], 'reveal' => null, 'script' => $script,
+            'linesDone' => [[], []], 'reveal' => null, 'script' => $script, 'final' => null,
         ];
         if ($script) $s['m']['first'] = 1; // → Spieler beginnt
         $s['result'] = null;
@@ -161,6 +161,21 @@ final class Game
             self::actPick($s, $b, $n, $use, $t);
             return true;
         }
+        if ($s['phase'] === 'final' && $m['final']['q'] === $b) {
+            if ($m['final']['stage'] === 'pick') {
+                if ($m['market']) { [$n, $use] = self::botChoosePick($s); self::actPick($s, $b, $n, $use, $t); }
+                else self::actAction($s, $b, 'pass', null, $t);
+                return true;
+            }
+            // Joker, wenn er damit gleichzieht
+            if (self::payment($m['chips'][$b], 'joker')) {
+                foreach (self::lineInfo($s, $b) as $l) if (count($l['miss']) === 1 && !$m['marked'][$b][$l['miss'][0]] && count(self::completeLines($s, $b)) + 1 >= self::LINES_TO_WIN) {
+                    self::actAction($s, $b, 'joker', $l['miss'][0], $t); return true;
+                }
+            }
+            self::actAction($s, $b, 'pass', null, $t);
+            return true;
+        }
         if ($s['phase'] === 'action' && $m['act'][$b] === null) {
             if ($script) { self::actAction($s, $b, 'pass', null, $t); return true; }
             [$type, $tg] = self::botChooseAction($s);
@@ -197,7 +212,14 @@ final class Game
             $hi = array_search($n, $m['cards'][$h], true);
             $deny = 0;
             if ($hi !== false && !$m['marked'][$h][$hi]) foreach ($his as $l) if (!$l['dead'] && $l['miss'] && in_array($hi, $l['cells'], true)) $deny += count($l['miss']) === 1 ? 4 : 1 / count($l['miss']);
-            $opts = [['chip', (count($m['chips'][$b]) < self::CHIP_MAX ? 1.3 : 0) + $deny]];
+            // Chip-Wert: passt der Buchstabe als nächster in die B-I-N-G-O-Reihe?
+            $chips = $m['chips'][$b]; $pre = self::chipPrefix($chips);
+            $chipV = count($chips) < self::CHIP_MAX ? 1.3 : 0;
+            if ($chipV && $pre === count($chips) && 'BINGO'[$pre] === self::letter($n)) $chipV += 1 + 2 * $pre;
+            // Spieler kurz vor Chip-BINGO? Dann seinen nächsten Buchstaben wegschnappen
+            $hc = $m['chips'][$h]; $hp = self::chipPrefix($hc);
+            if ($hp >= 3 && $hp === count($hc) && 'BINGO'[$hp] === self::letter($n)) $deny += 2 * $hp;
+            $opts = [['chip', $chipV + $deny]];
             if ($bi !== false && !$m['marked'][$b][$bi]) {
                 $v = 1;
                 foreach ($mine as $l) if (!$l['dead'] && $l['miss'] && in_array($bi, $l['cells'], true)) $v += count($l['miss']) === 1 ? 12 : 6 / count($l['miss']);
@@ -290,9 +312,12 @@ final class Game
 
     public static function actPick(array &$s, int $p, int $n, string $use, float $t): array
     {
-        if ($s['phase'] !== 'draft') return ['err' => 'Gerade wird nicht gedraftet.'];
+        $final = $s['phase'] === 'final';
+        if (!$final && $s['phase'] !== 'draft') return ['err' => 'Gerade wird nicht gedraftet.'];
         $m = &$s['m'];
-        if (($m['order'][$m['pickIdx']] ?? -1) !== $p) return ['err' => 'Du bist nicht dran.'];
+        if ($final) {
+            if ($m['final']['q'] !== $p || $m['final']['stage'] !== 'pick') return ['err' => 'Du bist nicht dran.'];
+        } elseif (($m['order'][$m['pickIdx']] ?? -1) !== $p) return ['err' => 'Du bist nicht dran.'];
         $k = array_search($n, $m['market'], true);
         if ($k === false) return ['err' => 'Diese Kugel liegt nicht in der Auslage.'];
         $idx = array_search($n, $m['cards'][$p], true);
@@ -313,11 +338,14 @@ final class Game
             $use = 'lost';
         }
         array_splice($m['market'], $k, 1);
-        $m['pickIdx']++;
-        $done = $m['pickIdx'] >= count($m['order']);
+        if (!$final) $m['pickIdx']++;
+        $done = !$final && $m['pickIdx'] >= count($m['order']);
         unset($m);
         self::ev($s, 'pick', ['p' => $p, 'n' => $n, 'use' => $use, 'cell' => $use === 'set' ? $idx : null, 'snatched' => $snatched, 'oppCell' => $snatched ? $oIdx : null], $t);
         self::trackLines($s, $t);
+        if ($final) { $s['m']['final']['stage'] = 'act'; return ['ok' => true]; }
+        // Sieg sofort prüfen (2 Linien / Chip-BINGO / niemand kommt mehr weiter)
+        if (self::evaluate($s, $t)) return ['ok' => true];
         if ($done) {
             // Übrige Kugeln zurück in den Sack (zufällige Position)
             foreach ($s['m']['market'] as $rest) {
@@ -363,6 +391,7 @@ final class Game
 
     public static function actAction(array &$s, int $p, string $type, $target, float $t): array
     {
+        if ($s['phase'] === 'final') return self::finalAction($s, $p, $type, $target, $t);
         if ($s['phase'] !== 'action') return ['err' => 'Gerade ist keine Aktionsphase.'];
         $m = &$s['m'];
         if ($m['act'][$p] !== null) return ['ok' => true]; // idempotent
@@ -465,7 +494,7 @@ final class Game
         unset($m);
         self::ev($s, 'reveal', ['res' => $res, 'round' => $round], $t);
         self::trackLines($s, $t);
-        if (self::checkWin($s, $t)) return;
+        if (self::evaluate($s, $t)) return;
         // Eis taut ab
         for ($p = 0; $p < 2; $p++) {
             foreach ($s['m']['frozen'][$p] as $cell => $left) {
@@ -474,26 +503,155 @@ final class Game
             }
         }
         self::trackLines($s, $t);
-        if (self::checkWin($s, $t)) return;
+        if (self::evaluate($s, $t)) return;
         if (!$s['m']['bag']) { self::finalCheck($s, $t); return; }
         self::newRound($s, $t);
     }
 
-    private static function checkWin(array &$s, float $t): bool
+    // ---------- Sieg & Spielende ----------
+    public static function chipPrefix(array $chips): int
     {
-        $a = count(self::completeLines($s, 0));
-        $b = count(self::completeLines($s, 1));
-        if (max($a, $b) >= self::LINES_TO_WIN && $a !== $b) { self::endMatch($s, $a > $b ? 0 : 1, 'lines', $t); return true; }
+        $k = 0;
+        while ($k < count($chips) && $k < 5 && $chips[$k] === 'BINGO'[$k]) $k++;
+        return $k;
+    }
+
+    public static function chipBingo(array $chips): bool { return implode('', $chips) === 'BINGO'; }
+
+    /** Siegbedingung erfüllt: 2 fertige Linien oder Chip-BINGO (B-I-N-G-O in dieser Reihenfolge). */
+    public static function meets(array $s, int $p): bool
+    {
+        return count(self::completeLines($s, $p)) >= self::LINES_TO_WIN || self::chipBingo($s['m']['chips'][$p]);
+    }
+
+    /** Kann Spieler p überhaupt noch gewinnen? (2 Linien erreichbar oder Chip-BINGO möglich) */
+    public static function canStillWin(array $s, int $p): bool
+    {
+        $m = $s['m'];
+        $alive = array_flip(array_merge($m['bag'], $m['market']));
+        $letterAlive = ['B' => 0, 'I' => 0, 'N' => 0, 'G' => 0, 'O' => 0];
+        foreach ($alive as $n => $_) $letterAlive[self::letter((int)$n)]++;
+        $hand = array_count_values($m['chips'][$p]);
+        $have = fn($l) => ($hand[$l] ?? 0) > 0 || $letterAlive[$l] > 0;
+        // Chip-BINGO noch möglich?
+        $chipOk = $have('B') && $have('I') && $have('N') && $have('G') && $have('O');
+        if ($chipOk) return true;
+        // Linien: fertig + noch erreichbar (ein totes Feld lässt sich per Joker oder Tausch retten)
+        $card = $m['cards'][$p]; $mk = $m['marked'][$p];
+        $done = 0; $reach = 0;
+        foreach (self::lines() as $cells) {
+            $dead = [];
+            $complete = true;
+            foreach ($cells as $i) if (!$mk[$i]) { $complete = false; if (!isset($alive[$card[$i]])) $dead[] = $i; }
+            if ($complete) { $done++; continue; }
+            if (!$dead) { $reach++; continue; }
+            if (count($dead) > 1) continue;
+            if ($have('G')) { $reach++; continue; }
+            if ($have('O')) {
+                $d = $dead[0];
+                foreach ([$d - 5, $d + 5, ($d % 5) ? $d - 1 : -1, ($d % 5 < 4) ? $d + 1 : -1] as $nb) {
+                    if ($nb < 0 || $nb > 24 || $nb === 12 || in_array($nb, $cells, true) || $mk[$nb]) continue;
+                    if (isset($alive[$card[$nb]])) { $reach++; break; }
+                }
+            }
+        }
+        return $done + $reach >= self::LINES_TO_WIN;
+    }
+
+    /** Nach jedem Zug: Sieg → letzter Zug für den Gegner; niemand kommt weiter → Ende. true = normaler Ablauf stoppt. */
+    private static function evaluate(array &$s, float $t): bool
+    {
+        if ($s['phase'] === 'over' || $s['phase'] === 'final') return true;
+        $a = self::meets($s, 0); $b = self::meets($s, 1);
+        if ($a && $b) { self::finishBoth($s, $t); return true; }
+        if ($a || $b) { self::startFinal($s, $a ? 0 : 1, $t); return true; }
+        $ca = self::canStillWin($s, 0); $cb = self::canStillWin($s, 1);
+        if (!$ca && !$cb) { self::finalCheck($s, $t, 'stuck'); return true; }
+        if (!$ca || !$cb) { self::endMatch($s, $ca ? 0 : 1, 'blocked', $t); return true; }
         return false;
     }
 
-    /** Sack leer: mehr Linien, dann mehr Chips, sonst unentschieden. */
-    private static function finalCheck(array &$s, float $t): void
+    private static function reason(array $s, int $p): string
+    {
+        return count(self::completeLines($s, $p)) >= self::LINES_TO_WIN ? 'lines' : 'bingo';
+    }
+
+    /** Beide erfüllen die Siegbedingung: mehr Linien gewinnt, sonst unentschieden. */
+    private static function finishBoth(array &$s, float $t): void
     {
         $a = count(self::completeLines($s, 0)); $b = count(self::completeLines($s, 1));
-        if ($a !== $b) { self::endMatch($s, $a > $b ? 0 : 1, 'lines', $t); return; }
+        if ($a !== $b) { self::endMatch($s, $a > $b ? 0 : 1, 'both', $t); return; }
+        self::endMatch($s, null, 'both', $t);
+    }
+
+    /** Spieler p hat die Siegbedingung erreicht – der Gegner bekommt genau einen letzten Zug. */
+    private static function startFinal(array &$s, int $p, float $t): void
+    {
+        $q = 1 - $p;
+        $m = &$s['m'];
+        if (!$m['market']) while (count($m['market']) < 2 && $m['bag']) $m['market'][] = array_pop($m['bag']);
+        $m['final'] = ['p' => $p, 'q' => $q, 'stage' => $m['market'] ? 'pick' : 'act', 'reason' => self::reason($s, $p)];
+        $s['phase'] = 'final';
+        unset($m);
+        self::ev($s, 'final_turn', ['p' => $p, 'reason' => $s['m']['final']['reason']], $t);
+    }
+
+    /** Letzter Zug: erst eine Kugel (oder überspringen), dann Joker/Tausch (offen, sofort) oder beenden. */
+    private static function finalAction(array &$s, int $p, string $type, $target, float $t): array
+    {
+        $m = &$s['m'];
+        $f = $m['final'];
+        if ($f['q'] !== $p) return ['err' => 'Du bist nicht dran.'];
+        if ($f['stage'] === 'pick') {
+            if ($type !== 'pass') return ['err' => 'Nimm zuerst eine Kugel oder überspringe.'];
+            $m['final']['stage'] = 'act';
+            return ['ok' => true];
+        }
+        if ($type !== 'pass') {
+            if (!in_array($type, ['joker', 'tausch'], true)) return ['err' => 'Im letzten Zug gehen nur Joker und Tausch.'];
+            $pay = self::payment($m['chips'][$p], $type);
+            if ($pay === null) return ['err' => 'Dafür fehlen dir Chips.'];
+            if ($type === 'joker') {
+                $tg = is_numeric($target) ? (int)$target : -1;
+                if ($tg < 0 || $tg > 24 || $m['marked'][$p][$tg]) return ['err' => 'Wähle ein unmarkiertes eigenes Feld.'];
+                self::pay($m['chips'][$p], $pay);
+                $m['marked'][$p][$tg] = true;
+                $res = ['type' => 'joker', 'target' => $tg, 'note' => ''];
+            } else {
+                if (!is_array($target) || count($target) !== 2) return ['err' => 'Wähle zwei benachbarte Felder.'];
+                $a = (int)$target[0]; $b = (int)$target[1];
+                if ($a < 0 || $a > 24 || $b < 0 || $b > 24 || $a === $b || $a === 12 || $b === 12) return ['err' => 'Ungültige Felder.'];
+                if (!((abs($a - $b) === 5) || (abs($a - $b) === 1 && intdiv($a, 5) === intdiv($b, 5)))) return ['err' => 'Die Felder müssen nebeneinander liegen.'];
+                if ($m['marked'][$p][$a] || $m['marked'][$p][$b]) return ['err' => 'Nur unmarkierte Zahlen tauschen.'];
+                self::pay($m['chips'][$p], $pay);
+                [$m['cards'][$p][$a], $m['cards'][$p][$b]] = [$m['cards'][$p][$b], $m['cards'][$p][$a]];
+                $res = ['type' => 'tausch', 'target' => [min($a, $b), max($a, $b)], 'note' => ''];
+            }
+            unset($m);
+            $r2 = [null, null]; $r2[$p] = $res; $r2[1 - $p] = ['type' => 'pass'];
+            self::ev($s, 'reveal', ['res' => $r2, 'round' => $s['m']['round'], 'final' => true], $t);
+            self::trackLines($s, $t);
+            $m = &$s['m'];
+        }
+        // Kugeln der Auslage zurück, auswerten
+        foreach ($m['market'] as $rest) array_splice($m['bag'], random_int(0, count($m['bag'])), 0, [$rest]);
+        $m['market'] = [];
+        $P = $f['p'];
+        unset($m);
+        if (self::meets($s, $p)) self::finishBoth($s, $t);
+        else self::endMatch($s, $P, self::reason($s, $P), $t);
+        return ['ok' => true];
+    }
+
+    /** Sack leer oder alle festgefahren: mehr Linien, dann längere Chip-Reihe, dann mehr Chips, sonst unentschieden. */
+    private static function finalCheck(array &$s, float $t, string $how = 'sack'): void
+    {
+        $a = count(self::completeLines($s, 0)); $b = count(self::completeLines($s, 1));
+        if ($a !== $b) { self::endMatch($s, $a > $b ? 0 : 1, $how, $t); return; }
+        $pa = self::chipPrefix($s['m']['chips'][0]); $pb = self::chipPrefix($s['m']['chips'][1]);
+        if ($pa !== $pb) { self::endMatch($s, $pa > $pb ? 0 : 1, $how, $t); return; }
         $ca = count($s['m']['chips'][0]); $cb = count($s['m']['chips'][1]);
-        if ($ca !== $cb) { self::endMatch($s, $ca > $cb ? 0 : 1, 'chips', $t); return; }
+        if ($ca !== $cb) { self::endMatch($s, $ca > $cb ? 0 : 1, $how, $t); return; }
         self::endMatch($s, null, 'draw', $t);
     }
 
@@ -550,6 +708,7 @@ final class Game
                     'card' => $m['cards'][$i], 'marked' => $m['marked'][$i], 'frozen' => (object)$m['frozen'][$i],
                     'chips' => $m['chips'][$i], 'lines' => self::completeLines($s, $i),
                     'bunker' => $m['bunker'][$i] >= $m['round'], 'extra' => $m['extra'][$i],
+                    'bingoLen' => self::chipPrefix($m['chips'][$i]), 'canWin' => self::canStillWin($s, $i),
                 ];
             };
             $out['me'] = $side($p);
@@ -561,7 +720,8 @@ final class Game
             $out += [
                 'round' => $m['round'], 'market' => $m['market'], 'bagCount' => count($m['bag']), 'alive' => $alive,
                 'taken' => (object)$taken, 'order' => array_map($who, $m['order']), 'pickIdx' => $m['pickIdx'],
-                'turn' => $s['phase'] === 'draft' ? $who($m['order'][$m['pickIdx']] ?? null) : null,
+                'turn' => $s['phase'] === 'draft' ? $who($m['order'][$m['pickIdx']] ?? null) : ($s['phase'] === 'final' ? $who($m['final']['q']) : null),
+                'final' => ($s['phase'] === 'final' && $m['final']) ? ['winner' => $who($m['final']['p']), 'turn' => $who($m['final']['q']), 'stage' => $m['final']['stage'], 'reason' => $m['final']['reason']] : null,
                 'myAction' => $m['act'][$p], 'oppDecided' => $m['act'][$q] !== null,
                 'actions' => self::ACTIONS,
                 'tut' => (!empty($s['tutorial']) && $s['matchNo'] === 1) ? $m['script'] : null,

@@ -501,3 +501,24 @@ background:radial-gradient(circle at 34% 28%,#fff 0 10%,transparent 11%),radial-
 .kw.set{background:var(--teal);color:#fff}.kw.snatch{background:var(--red);color:#fff}
 @media (min-width:900px){.bubble{font-size:16px}.kalle{width:84px;height:94px}}
 @media (prefers-reduced-motion:reduce){.kalle,.spot,.coach-box{animation:none!important}}
+
+/* ---------- Chip-Reihe (immer sichtbar) ---------- */
+.sec-hdr .short{display:none}
+.chiprow{display:flex;align-items:center;gap:4px;flex:none}
+.chiprow .chip{width:26px;height:26px;font-size:9px}
+.chiprow .chip.empty{color:#cdb894;font-family:var(--px);font-size:8px;display:grid;place-items:center}
+.chiprow .chip.seq{box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 2px var(--brown),0 0 0 4px var(--mustard)}
+.chiprow .bl{font-family:var(--px);font-size:7px;margin-left:2px;opacity:.7}
+.chiprow .bl.hot{color:var(--red);opacity:1;animation:blinkhot 1s steps(2) infinite}
+@keyframes blinkhot{50%{opacity:.4}}
+.sheet-hdr .chiprow .chip{width:22px;height:22px;font-size:8px}
+.theirs .chiprow .chip{width:20px;height:20px;font-size:8px}
+.dock .mychips .small{font-size:10px;line-height:1.25}
+.market.final .mk-order{display:none}
+.market.final .mk-balls::before{content:"LETZTER ZUG";position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-family:var(--px);font-size:8px;background:var(--red);color:#fff;padding:3px 6px;z-index:3}
+.market.final{position:relative}
+@media (max-width:599px) and (orientation:portrait){
+  .sec-hdr .long{display:none}.sec-hdr .short{display:inline}
+  .chiprow .chip{width:23px;height:23px;font-size:8px}
+  .chiprow{gap:3px}
+}

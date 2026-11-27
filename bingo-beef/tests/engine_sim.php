@@ -5,7 +5,7 @@ require __DIR__ . '/../app/config.php';
 require __DIR__ . '/../app/lib/game.php';
 function fail($m, $s) { fwrite(STDERR, "FEHLER: $m\n" . json_encode(array_diff_key($s['m'], ['bag' => 1])) . "\n"); exit(1); }
 $N = (int)($argv[1] ?? 500);
-$st = ['matches' => 0, 'winsLines' => 0, 'winsChips' => 0, 'draws' => 0, 'rounds' => 0, 'maxRounds' => 0, 'blocked' => 0, 'eis' => 0, 'bombe' => 0, 'joker' => 0, 'tausch' => 0, 'nachlegen' => 0, 'bunker' => 0, 'snatch' => 0, 'tieContinue' => 0, 'rejectedTurn' => 0];
+$st = ['matches' => 0, 'how' => [], 'finals' => 0, 'catchUp' => 0, 'draws' => 0, 'rounds' => 0, 'maxRounds' => 0, 'blocked' => 0, 'eis' => 0, 'bombe' => 0, 'joker' => 0, 'tausch' => 0, 'nachlegen' => 0, 'bunker' => 0, 'snatch' => 0, 'rejectedTurn' => 0];
 $now = 1.0;
 $s = Game::newRoom('TESTAA', 'A', 'x', $now);
 $s['players'][1] = Game::newPlayer('B', 'y', $now);
@@ -24,12 +24,31 @@ while ($st['matches'] < $N) {
         foreach ($m['taken'] as $n => [$tp, $use]) if ($use === 'set' && $tp === $p && !in_array((int)$n, $m['cards'][$p], true)) fail('gesetzt, nicht auf Karte', $s);
     }
     if ($m['round'] > 30) fail('Partie endet nicht', $s);
+    if (in_array($s['phase'], ['draft', 'action'], true)) {
+        if (Game::meets($s, 0) || Game::meets($s, 1)) fail('Sieg nicht sofort erkannt', $s);
+        if (!Game::canStillWin($s, 0) || !Game::canStillWin($s, 1)) fail('Festgefahren nicht erkannt', $s);
+    }
     foreach ($s['events'] as $e) {
         if ($e['id'] <= $seen) continue; $seen = $e['id'];
         if ($e['type'] === 'pick' && $e['snatched']) $st['snatch']++;
         if ($e['type'] === 'reveal') foreach ($e['res'] as $r) if ($r && $r['type'] !== 'pass') { if ($r['note'] === 'blocked') $st['blocked']++; elseif (!$r['note']) $st[$r['type']]++; }
     }
-    if ($s['phase'] === 'draft') {
+    if ($s['phase'] === 'final') {
+        $st['finals']++;
+        $q = $m['final']['q'];
+        if (isset(Game::actPick($s, 1 - $q, $m['market'][0] ?? 1, 'chip', $now)['ok'])) fail('Sieger darf im letzten Zug ziehen', $s);
+        if ($m['final']['stage'] === 'pick' && $m['market']) {
+            $n = $m['market'][array_rand($m['market'])]; $i = array_search($n, $m['cards'][$q], true);
+            Game::actPick($s, $q, $n, ($i !== false && !$m['marked'][$q][$i]) ? 'set' : 'chip', $now);
+        } elseif ($m['final']['stage'] === 'pick') Game::actAction($s, $q, 'pass', null, $now);
+        if ($s['phase'] === 'final') {
+            $c = array_keys(array_filter($s['m']['marked'][$q], fn($x) => !$x));
+            if ($c && Game::payment($s['m']['chips'][$q], 'joker') && mt_rand(0, 1)) Game::actAction($s, $q, 'joker', $c[array_rand($c)], $now);
+            else Game::actAction($s, $q, 'pass', null, $now);
+        }
+        if ($s['phase'] !== 'over') fail('Letzter Zug beendet das Match nicht', $s);
+        if ($s['result']['how'] === 'both') $st['catchUp']++;
+    } elseif ($s['phase'] === 'draft') {
         $p = $m['order'][$m['pickIdx']];
         // falscher Spieler wird abgelehnt
         if (isset(Game::actPick($s, 1 - $p, $m['market'][0], 'chip', $now)['err'])) $st['rejectedTurn']++; else fail('Zug ausser der Reihe akzeptiert', $s);
@@ -58,13 +77,14 @@ while ($st['matches'] < $N) {
     }
     if ($s['phase'] !== 'over') {
         $a = count(Game::completeLines($s, 0)); $b = count(Game::completeLines($s, 1));
-        if ($s['phase'] === 'draft' && $s['m']['pickIdx'] === 0 && max($a, $b) >= 2 && $a !== $b) fail("Sieg übersehen $a:$b", $s);
-        if ($s['phase'] === 'draft' && $s['m']['pickIdx'] === 0 && $a >= 2 && $a === $b) $st['tieContinue']++;
+
     }
     if ($s['phase'] === 'over') {
         $r = $s['result']; $st['matches']++; $st['rounds'] += $r['rounds']; $st['maxRounds'] = max($st['maxRounds'], $r['rounds']);
-        if ($r['how'] === 'lines') { $st['winsLines']++; if ($r['lines'][$r['winner']] <= $r['lines'][1 - $r['winner']]) fail('falscher Sieger', $s); }
-        elseif ($r['how'] === 'chips') $st['winsChips']++; else $st['draws']++;
+        $st['how'][$r['how']] = ($st['how'][$r['how']] ?? 0) + 1;
+        if ($r['how'] === 'lines' && $r['winner'] !== null && count(Game::completeLines($s, $r['winner'])) < 2) fail('Liniensieg ohne 2 Linien', $s);
+        if ($r['how'] === 'bingo' && !Game::chipBingo($s['m']['chips'][$r['winner']])) fail('Chip-BINGO-Sieg ohne BINGO', $s);
+        if ($r['winner'] === null) $st['draws']++;
         Game::actRematch($s, 0, $now);
         if ($s['phase'] !== 'over') fail('Revanche einseitig', $s);
         Game::actRematch($s, 1, $now);

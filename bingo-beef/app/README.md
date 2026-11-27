@@ -56,10 +56,15 @@ Abgelaufene Räume (7 Tage ohne Aktivität, einstellbar mit `BB_ROOM_TTL` in `co
    - Joker (G + 1 Chip): beliebiges eigenes Feld markieren
    - Tausch (O): zwei benachbarte unmarkierte Zahlen tauschen
    - Bombe (3 verschiedene Chips): Gegnermarkierung löschen, Kugel zurück in den Sack
-5. Wer am Rundenende zuerst **2 fertige Linien** hat, gewinnt. Ist der Sack leer, entscheiden mehr Linien, dann mehr Chips.
+5. **Sieg:** 2 fertige Linien **oder Chip-BINGO** (5 Chips in der Reihenfolge B-I-N-G-O). Das wird nach jedem Zug sofort geprüft.
+   - Wer zuerst so weit ist, hat BINGO – der Gegner bekommt aber noch **einen letzten Zug** (eine Kugel, danach Joker/Tausch), um gleichzuziehen. Schafft er es, entscheiden mehr Linien, sonst unentschieden.
+   - Kann jemand gar nicht mehr gewinnen (keine 2 Linien mehr erreichbar – auch nicht per Joker/Tausch – und kein Chip-BINGO möglich), endet das Match sofort.
+   - Ist der Sack leer, entscheiden mehr Linien, dann die längere Chip-Reihe, dann mehr Chips.
 6. Revanche im selben Raum; der Serienstand wird mitgezählt.
 
 **Tutorial:** Auf der Startseite „Tutorial mit Kalle“ – das Maskottchen Kalle führt Schritt für Schritt durch eine Übungspartie gegen den Bot Robo-Rudi (setzen, wegschnappen, Chips, Eis, Aufdecken) und gibt danach Hinweise in spannenden Momenten. Danach kann man beliebig oft gegen Rudi weiterspielen.
+
+Deine Chips (mit B-I-N-G-O-Fortschritt) siehst du immer im Kopf deiner Karte und im Aktionsfenster.
 
 Optionen im Spiel: **Auto-Setzen** (passende Zahlen automatisch setzen), **Tipps** (Vorschlag für die beste Kugel), **Kugelsack-Übersicht**, **Anstupsen**.
 

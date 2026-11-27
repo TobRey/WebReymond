@@ -211,7 +211,8 @@
     <li>Jede Runde liegen <b>4 Kugeln</b> offen aus. Ihr nehmt abwechselnd je 2 (Reihenfolge A–B–B–A). Wer weniger Linien hat, beginnt.</li>
     <li>Eine Kugel kannst du auf deine Karte <b>setzen</b> (wenn die Zahl drauf ist) oder als <b>Chip</b> behalten. Genommene Kugeln sind für den Gegner weg – du kannst ihm also Zahlen <b>wegschnappen</b>.</li>
     <li>Danach wählen beide <b>verdeckt</b> eine Aktion (oder passen). Bezahlt wird mit Chips; die Buchstaben B-I-N-G-O stehen für die Aktionen.</li>
-    <li>Wer am Rundenende zuerst <b>2 fertige Linien</b> hat (Reihe, Spalte, Diagonale), gewinnt. Eingefrorene Felder zählen nicht.</li>
+    <li><b>Sieg:</b> 2 fertige Linien (Reihe, Spalte, Diagonale) <b>oder Chip-BINGO</b>: 5 Chips in der Reihenfolge <b>B-I-N-G-O</b>. Eingefrorene Felder zählen nicht.</li>
+    <li>Wer zuerst so weit ist, hat sofort BINGO – der Gegner bekommt aber noch <b>einen letzten Zug</b>, um gleichzuziehen. Kann jemand gar nicht mehr gewinnen, ist das Match sofort vorbei.</li>
     <li>Kein Zeitlimit: Die Partie wartet. Du kannst den Gegner anstupsen – oder über den Tag verteilt spielen.</li></ul>`;
 
   function renderHome(msg = '') {
@@ -307,10 +308,10 @@
       <section class="theirs" aria-label="Gegnerkarte">
         <div class="card mini" id="card-opp"><div class="grid">${cellsHtml()}</div></div>
         <div class="side-info"><div class="pinfo"><span class="nm" id="nm-opp"></span><span class="pl-lines" id="li-opp"><i></i><i></i></span><span id="bd-opp" class="pinfo"></span></div>
-          <div class="chips" id="ch-opp"></div><div class="opp-info" id="oppinfo"></div></div>
+          <div class="chips chiprow" id="ch-opp"></div><div class="opp-info" id="oppinfo"></div></div>
       </section>
       <section class="mine" aria-label="Deine Karte">
-        <div class="sec-hdr"><span class="pinfo"><span class="sec-title">DEINE KARTE</span><span class="pl-lines" id="li-me"><i></i><i></i></span><span id="bd-me" class="pinfo"></span></span><span class="sec-title" id="series"></span></div>
+        <div class="sec-hdr"><span class="pinfo"><span class="sec-title"><span class="long">DEINE KARTE</span><span class="short">DU</span></span><span class="pl-lines" id="li-me"><i></i><i></i></span><span id="bd-me" class="pinfo"></span></span><span class="chiprow" id="cr-me" aria-label="Deine Chips"></span></div>
         <div class="fit"><div class="card big" id="card-me"><div class="letters">${[...L].map((c) => `<span>${c}</span>`).join('')}</div><div class="grid">${cellsHtml()}</div></div></div>
       </section>
       <div class="board-pad"></div>
@@ -336,6 +337,10 @@
   }
 
   // ---------- Ableitungen ----------
+  const finalMine = (v) => v.phase === 'final' && v.final && v.final.turn === 'me';
+  const canPickNow = (v) => (v.phase === 'draft' && v.turn === 'me') || (finalMine(v) && v.final.stage === 'pick' && v.market.length > 0);
+  const canActNow = (v) => (v.phase === 'action' && !v.myAction) || (finalMine(v) && v.final.stage === 'act');
+  const actTypesNow = (v) => (v.phase === 'final' ? ['joker', 'tausch'] : ACT_ORDER);
   const counts = (side, i) => side.marked[i] && !(String(i) in side.frozen);
   function deadSet(side, v) {
     const alive = new Set(v.alive);
@@ -366,7 +371,11 @@
       }
       if (oi >= 0) opL.forEach((l) => { if (!l.done && !l.dead && l.cells.includes(oi)) deny += l.miss.length === 1 ? 11 : 4 / l.miss.length; });
       const lt = letterOf(n);
-      const chipV = v.me.chips.length >= 5 ? 0 : 1.2 + (cnt[lt] ? 0 : 0.8) + (lt === 'G' ? 0.4 : 0);
+      let chipV = v.me.chips.length >= 5 ? 0 : 1.2 + (cnt[lt] ? 0 : 0.8) + (lt === 'G' ? 0.4 : 0);
+      const pre = v.me.bingoLen;
+      if (chipV && pre === v.me.chips.length && L[pre] === lt) chipV += 1 + 2.5 * pre; // passt in deine B-I-N-G-O-Reihe
+      const op = v.opp.bingoLen;
+      if (op >= 3 && op === v.opp.chips.length && L[op] === lt) deny += 3 * op; // Gegner kurz vor Chip-BINGO
       const opts = [{ n, use: 'chip', val: chipV + deny }];
       if (setV >= 0) opts.push({ n, use: 'set', val: setV + deny });
       for (const o of opts) if (!best || o.val > best.val) best = o;
@@ -386,8 +395,8 @@
     processEvents(v, quiet);
     S.firstGameRender = false;
     if (!quiet && prev && prev.matchNo === v.matchNo) {
-      const myTurnNow = (v.phase === 'draft' && v.turn === 'me') || (v.phase === 'action' && !v.myAction);
-      const myTurnBefore = (prev.phase === 'draft' && prev.turn === 'me') || (prev.phase === 'action' && !prev.myAction);
+      const myTurnNow = canPickNow(v) || canActNow(v);
+      const myTurnBefore = canPickNow(prev) || canActNow(prev);
       if (myTurnNow && !myTurnBefore) { Snd.play('turn'); if (document.hidden) flashTitle(); }
     }
   }
@@ -411,16 +420,17 @@
     $('#rnd').textContent = v.phase === 'over' ? 'ENDE' : `RUNDE ${v.round}`;
     $('#bag').textContent = `Sack: ${v.bagCount} · im Spiel: ${v.alive.length}`;
     $('#nm-opp').textContent = opName.toUpperCase();
-    $('#series').textContent = (v.series[0] || v.series[1]) ? `SERIE ${v.series[0]}:${v.series[1]}` : '';
+    if (v.series[0] || v.series[1]) $('#bag').textContent += ` · Serie ${v.series[0]}:${v.series[1]}`;
     setLines('me', v.me.lines.length); setLines('opp', v.opp.lines.length);
     $('#bd-me').innerHTML = badges(v.me);
     $('#bd-opp').innerHTML = badges(v.opp) + (po && !po.online ? '<span class="badge off">OFFLINE</span>' : '');
-    if (v.phase !== 'draft' || v.turn !== 'me' || (S.selBall !== null && !v.market.includes(S.selBall))) S.selBall = null;
-    if (v.phase !== 'action' || v.myAction) S.act = { type: null, target: null, pick: [] };
+    if (!canPickNow(v) || (S.selBall !== null && !v.market.includes(S.selBall))) S.selBall = null;
+    if (!canActNow(v) || (S.act.type && !actTypesNow(v).includes(S.act.type))) S.act = { type: null, target: null, pick: [] };
 
     renderStatus(v, opName);
     renderMarket(v, quiet);
-    renderChips('opp', v.opp.chips, 5);
+    renderChipRow($('#cr-me'), v.me);
+    renderChipRow($('#ch-opp'), v.opp);
     renderOppInfo(v);
     renderCard('me', v.me, $('#card-me'), v, quiet);
     renderCard('opp', v.opp, $('#card-opp'), v, quiet);
@@ -451,6 +461,22 @@
     if (el.dataset.sig !== sig) { el.innerHTML = h; el.dataset.sig = sig; }
   }
 
+  /** 5 Plätze mit B-I-N-G-O als Platzhalter; Chips, die in Reihenfolge passen, leuchten. */
+  function renderChipRow(el, side) {
+    if (!el) return;
+    const sig = side.chips.join('') + '|' + side.bingoLen;
+    if (el.dataset.sig === sig) return;
+    const prev = (el.dataset.sig || '').split('|')[0].length;
+    el.dataset.sig = sig;
+    let h = '';
+    for (let i = 0; i < 5; i++) {
+      const c = side.chips[i];
+      if (c) h += `<span class="chip ${i < side.bingoLen ? 'seq' : ''} ${i >= prev ? 'new' : ''}" data-l="${c}" title="${i < side.bingoLen ? 'passt in die B-I-N-G-O-Reihe' : 'Chip ' + c}">${c}</span>`;
+      else h += `<span class="chip empty" data-ph="${L[i]}">${L[i]}</span>`;
+    }
+    el.innerHTML = h + `<span class="bl ${side.bingoLen >= 3 ? 'hot' : ''}">${side.bingoLen}/5</span>`;
+  }
+
   function renderStatus(v, opName) {
     const st = $('#status');
     const t = $('.st-txt', st);
@@ -463,6 +489,10 @@
     } else if (v.phase === 'action') {
       if (!v.myAction) { mine = true; txt = 'Wähle verdeckt eine Aktion – oder passe.'; }
       else { txt = `<span class="dots">Warte auf ${esc(opName)}s Aktion</span>`; nudge = !v.tutorial; }
+    } else if (v.phase === 'final') {
+      const why = v.final.reason === 'bingo' ? 'Chip-BINGO' : '2 Linien';
+      if (v.final.turn === 'me') { mine = true; txt = v.final.stage === 'pick' && v.market.length ? `Letzter Zug! ${esc(opName)} hat ${why}. Nimm eine Kugel – oder überspringe.` : 'Letzter Zug: Joker oder Tausch spielen – oder beenden.'; }
+      else { txt = `<span class="dots">${why}! ${esc(opName)} hat noch einen letzten Zug</span>`; nudge = !v.tutorial; }
     } else if (v.phase === 'over') txt = 'Match vorbei.';
     st.classList.toggle('myturn', mine);
     const sig = txt + nudge;
@@ -476,8 +506,9 @@
 
   function renderMarket(v, quiet) {
     const mk = $('#market');
-    mk.classList.toggle('empty', !(v.phase === 'draft' && v.market.length));
-    const myTurn = v.phase === 'draft' && v.turn === 'me';
+    mk.classList.toggle('empty', !((v.phase === 'draft' || (v.phase === 'final' && v.final.stage === 'pick')) && v.market.length));
+    mk.classList.toggle('final', v.phase === 'final');
+    const myTurn = canPickNow(v);
     const tip = myTurn && S.tips ? suggestPick(v) : null;
     const sig = JSON.stringify([v.round, v.market, myTurn, S.selBall, tip && tip.n, v.me.marked, v.opp.marked, v.me.chips.length]);
     if (mk.dataset.sig !== sig) {
@@ -505,7 +536,7 @@
   function targetsFor(who, side, v) {
     const set = new Set();
     const a = S.act;
-    if (!a.type || v.phase !== 'action' || v.myAction) return set;
+    if (!a.type || !canActNow(v)) return set;
     if (a.type === 'joker' && who === 'me') side.marked.forEach((m, i) => { if (!m) set.add(i); });
     if ((a.type === 'eis' || a.type === 'bombe') && who === 'opp') {
       const safe = new Set(); if (a.type === 'bombe') side.lines.forEach((li) => LINES[li].forEach((i) => safe.add(i)));
@@ -583,7 +614,7 @@
   function renderDock(v) {
     const d = $('#dock');
     let sig, html;
-    if (v.phase === 'draft' && v.turn === 'me' && S.selBall !== null) {
+    if (canPickNow(v) && S.selBall !== null) {
       const n = S.selBall, ms = canSetFor(v.me, n) >= 0, full = v.me.chips.length >= 5, lt = letterOf(n);
       const chipLabel = full ? 'Nur schnappen' : `Als Chip ${lt}`;
       sig = 'pick' + n + ms + full + S.autoSet;
@@ -591,14 +622,16 @@
         ? `<button class="btn" data-act="take" data-use="${ms ? 'set' : 'chip'}">${ms ? `${n} nehmen & setzen` : `${n} nehmen (${full ? 'nur schnappen' : 'Chip ' + lt})`}</button>`
         : `${ms ? `<button class="btn teal" data-act="take" data-use="set">${n} setzen</button>` : ''}<button class="btn ${ms ? 'light' : ''}" data-act="take" data-use="chip">${chipLabel}</button>`}
         <button class="btn light x" data-act="unsel" aria-label="Abbrechen">${ICON.close}</button></div>`;
+    } else if (finalMine(v) && v.final.stage === 'pick') {
+      sig = 'finalskip';
+      html = `<div class="pickbar"><span class="what">Letzter Zug: Tippe eine Kugel oben an.</span><button class="btn light" data-act="finalskip">Überspringen</button></div>`;
     } else {
       sig = 'chips' + S.autoSet + S.tips;
-      html = `<div class="mychips"><b>DEINE CHIPS</b><div class="chips" id="ch-me"></div></div>
+      html = `<div class="mychips"><b>CHIP-BINGO</b><span class="small">Chips in der Reihenfolge B-I-N-G-O = Sieg</span></div>
         <div class="toggles"><button class="tgl ${S.autoSet ? 'on' : ''}" data-act="autoset" aria-pressed="${S.autoSet}"><i></i>Auto-Setzen</button>
         <button class="tgl ${S.tips ? 'on' : ''}" data-act="tips" aria-pressed="${S.tips}"><i></i>Tipps</button></div>`;
     }
     if (d.dataset.sig !== sig) { d.innerHTML = html; d.dataset.sig = sig; }
-    if ($('#ch-me')) renderChips('me', v.me.chips, 5, $('#ch-me'));
     S.prevChips = { me: v.me.chips.length, opp: v.opp.chips.length };
   }
 
@@ -619,7 +652,8 @@
   }
   function renderActSheet(v, opName) {
     const el = $('#actsheet');
-    const open = v.phase === 'action';
+    const open = v.phase === 'action' || (finalMine(v) && v.final.stage === 'act');
+    const isFinal = v.phase === 'final';
     el.classList.toggle('open', open);
     if (!open) { el.dataset.sig = ''; return; }
     let sig, html;
@@ -627,24 +661,25 @@
       const a = v.myAction;
       sig = 'wait' + JSON.stringify(a) + v.oppDecided;
       const tl = a.type === 'pass' || a.target === null ? '' : Array.isArray(a.target) ? ` → ${v.me.card[a.target[0]]} ⇄ ${v.me.card[a.target[1]]}` : ['eis', 'bombe'].includes(a.type) ? ` → ${v.opp.card[a.target]}` : ` → ${v.me.card[a.target]}`;
-      html = `<div class="sheet-hdr"><span class="sheet-title">AKTION GEWÄHLT</span></div>
+      html = `<div class="sheet-hdr"><span class="sheet-title">AKTION GEWÄHLT</span><span class="chiprow" data-chips></span></div>
         <div class="waitbox"><span class="o-ic">${ICON[a.type] || ICON.pass}</span><div>Du: <b>${a.type === 'pass' ? 'Passen' : ACT[a.type].n}${tl}</b><br><span class="small dots">${v.oppDecided ? 'Wird aufgedeckt' : `Verdeckt – warte auf ${esc(opName)}`}</span></div></div>`;
     } else {
       const a = S.act;
       const need = a.type ? (a.type === 'tausch' ? 'own2' : ['eis', 'bombe'].includes(a.type) ? 'opp' : a.type === 'joker' ? 'own' : null) : null;
       const complete = a.type && (!need || (need === 'own2' ? a.pick.length === 2 : a.target !== null));
-      let desc = 'Bezahle mit Chips. Beide wählen verdeckt, dann wird gleichzeitig aufgedeckt (Bunker zuerst).';
+      let desc = isFinal ? 'Mit Joker oder Tausch kannst du noch gleichziehen. Danach ist das Match entschieden.' : 'Bezahle mit Chips. Beide wählen verdeckt, dann wird gleichzeitig aufgedeckt (Bunker zuerst).';
       if (a.type) desc = `<b>${ACT[a.type].n}:</b> ${ACT[a.type].d}`;
       if (a.type && need && !complete) desc = `<span class="hint">${ICON.target}${ACT[a.type].t}</span>`;
       else if (a.type && complete && need) desc = `<b>${ACT[a.type].n}</b> → ${actTargetLabel(v)}`;
-      sig = 'pick' + JSON.stringify([a, v.me.chips, v.me.marked, v.opp.marked]);
-      html = `<div class="sheet-hdr"><span class="sheet-title">VERDECKTE AKTION · RUNDE ${v.round}</span></div>
-        <div class="acts">${ACT_ORDER.map((t) => `<button class="act ${a.type === t ? 'sel' : ''}" data-act="pickact" data-t="${t}" ${canAfford(v.me.chips, t) ? '' : 'disabled'} aria-pressed="${a.type === t}">
+      sig = 'pick' + isFinal + JSON.stringify([a, v.me.chips, v.me.marked, v.opp.marked]);
+      html = `<div class="sheet-hdr"><span class="sheet-title">${isFinal ? 'LETZTER ZUG' : 'VERDECKTE AKTION · RUNDE ' + v.round}</span><span class="chiprow" data-chips></span></div>
+        <div class="acts">${actTypesNow(v).map((t) => `<button class="act ${a.type === t ? 'sel' : ''}" data-act="pickact" data-t="${t}" ${canAfford(v.me.chips, t) ? '' : 'disabled'} aria-pressed="${a.type === t}">
           <span class="o-ic">${ICON[t]}</span><span class="a-name">${ACT[t].n}</span><span class="a-cost">${costHtml(t)}</span></button>`).join('')}</div>
         <div class="act-desc">${desc}</div>
-        <div class="sheet-foot"><button class="btn light small" data-act="pass">Passen</button><button class="btn" data-act="confirmact" ${complete ? '' : 'disabled'}>${a.type ? ACT[a.type].n + ' spielen' : 'Aktion wählen'}</button></div>`;
+        <div class="sheet-foot"><button class="btn light small" data-act="pass">${isFinal ? 'Beenden' : 'Passen'}</button><button class="btn" data-act="confirmact" ${complete ? '' : 'disabled'}>${a.type ? ACT[a.type].n + ' spielen' : 'Aktion wählen'}</button></div>`;
     }
     if (el.dataset.sig !== sig) { el.innerHTML = html; el.dataset.sig = sig; }
+    const cr = $('[data-chips]', el); if (cr) renderChipRow(cr, v.me);
   }
 
   function renderSack(v) {
@@ -691,7 +726,10 @@
       el = document.createElement('div');
       el.className = 'over ' + (kind === 'lose' ? 'lose' : '');
       const word = kind === 'win' ? 'BINGO!' : kind === 'lose' ? 'AUTSCH' : 'PATT!';
-      const how = r.how === 'chips' ? ' (Sack leer – mehr Chips)' : '';
+      const loser = kind === 'win' ? opName : 'Du';
+      const how = { lines: ' – 2 Linien!', bingo: ' – Chip-BINGO!', both: kind === 'draw' ? ' Beide haben BINGO, gleich viele Linien.' : ' Beide hatten BINGO – mehr Linien entscheiden.',
+        blocked: ` ${loser === 'Du' ? 'Du kommst' : loser + ' kommt'} nicht mehr weiter (keine 2 Linien, kein Chip-BINGO möglich).`,
+        stuck: ' Niemand kommt mehr weiter – entschieden nach Linien und Chip-Reihe.', sack: ' Sack leer – entschieden nach Linien und Chip-Reihe.', draw: '' }[r.how] || '';
       el.innerHTML = `<div class="word" aria-hidden="true">${[...word].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</div>
         <section class="panel" role="dialog" aria-label="Match vorbei">
           <p class="res">${kind === 'win' ? 'Du gewinnst!' : kind === 'lose' ? opName + ' gewinnt.' : 'Unentschieden.'}${how}</p>
@@ -774,6 +812,13 @@
       case 'line_lost': toast(e.who === 'me' ? `Deine ${lineName(e.line)} zählt gerade nicht.` : `${opName}s ${lineName(e.line)} zählt gerade nicht.`); break;
       case 'thaw': fxCell(e.who, e.cell, 'thaw', 800); break;
       case 'reveal': showReveal(e, v); break;
+      case 'final_turn': {
+        const why = e.reason === 'bingo' ? 'CHIP-BINGO' : '2 LINIEN';
+        Snd.play(e.who === 'me' ? 'line' : 'snatch');
+        if (e.who === 'me') banner(`${why}!<small>${opName} hat noch einen letzten Zug</small>`, 'teal', 2200);
+        else banner(`LETZTER ZUG!<small>${opName} hat ${why} – zieh gleich!</small>`, '', 2400);
+        break;
+      }
       case 'nudge':
         if (e.who === 'opp') { Snd.play('nudge'); const g = $('#g'); g.classList.remove('nudged'); void g.offsetWidth; g.classList.add('nudged'); toast(`${opName} stupst dich an!`); if (document.hidden) flashTitle(); }
         else toast('Angestupst.');
@@ -880,6 +925,7 @@
     { target: '.theirs', t: () => `Aufgedeckt! Das Eis sitzt: die ${S.view.tut.d} zählt bei ${opName()} gerade für keine Linie. Wer sich schützen will, spielt <b>Bunker</b> (Chip ${kw('B')}).`, wait: 'next', skip: (v) => v.phase === 'over' || !Object.keys(v.opp.frozen).length },
     { target: '#market', t: () => `Neue Runde, neue Kugeln! Wer <b>weniger Linien</b> hat, darf zuerst – sonst wird abgewechselt. Diesmal beginnt ${opName()}.`, wait: (v) => v.turn === 'me' || v.phase !== 'draft', allowBot: true, skip: (v) => v.phase !== 'draft' || v.turn === 'me' },
     { target: '#market', t: () => `Siehst du das Schild ${kw('TIPP')}? Das ist mein Vorschlag für die beste Kugel. Unten kannst du <b>Tipps</b> und <b>Auto-Setzen</b> ein- und ausschalten.`, wait: 'next', skip: (v) => v.phase !== 'draft' || v.turn !== 'me' },
+    { target: '#cr-me', t: () => `Zweiter Weg zum Sieg: <b>Chip-BINGO</b>! Sammle Chips in der Reihenfolge ${kw('B')} ${kw('I')} ${kw('N')} ${kw('G')} ${kw('O')}. Deine Chips siehst du immer hier – passende leuchten. Aber Vorsicht: ${opName()} kann dir die Buchstaben wegschnappen.`, wait: 'next' },
     { target: '.hdr-btns', t: () => `Oben findest du den <b>Kugelsack</b> (welche Zahl ist noch im Spiel?), die <b>Regeln</b> und den Ton. Jetzt spielst du frei weiter – ich melde mich, wenn's spannend wird. Viel Glück! 🍀`, wait: 'next', mood: 'wave' },
   ];
   const v0 = () => S.view;
@@ -894,6 +940,10 @@
         : `<b>Unentschieden!</b> Der Sack ist leer und ihr liegt gleichauf. Nochmal gegen ${opName()} – oder gleich ein echtes Duell?`;
       return h('over' + v.matchNo, txt, w === 'opp' ? 'worried' : 'wave');
     }
+    if (v.phase === 'final' && v.final.turn === 'me') return h('final' + v.matchNo, `<b>Letzter Zug!</b> ${opName()} hat ${v.final.reason === 'bingo' ? 'Chip-BINGO' : '2 Linien'}. Du darfst noch einmal: Nimm die Kugel, die dir fehlt – oder spiel danach Joker bzw. Tausch. Sonst ist das Match vorbei.`, 'worried');
+    if (v.phase === 'final') return null;
+    if (v.opp.bingoLen >= 3 && v.opp.bingoLen === v.opp.chips.length) return h('oppChips', `Achtung! ${opName()} hat schon ${kw(v.opp.chips.join('-'))} in der Chip-Reihe. Ihm fehlt nur noch ${v.opp.bingoLen === 3 ? 'G und O' : 'das O'} – schnapp ihm die Kugeln mit ${kw(L[v.opp.bingoLen])} weg!`, 'worried');
+    if (v.me.bingoLen >= 2 && v.me.bingoLen === v.me.chips.length) return h('myChips', `Deine Chips ergeben schon ${kw(v.me.chips.join('-'))}! Nimm als Nächstes eine Kugel mit ${kw(L[v.me.bingoLen])} als Chip – dann kommst du dem Chip-BINGO näher.`, 'wave');
     const mine = lineState(v.me, v), his = lineState(v.opp, v);
     const hn = his.find((l) => !l.done && !l.dead && l.miss.length === 1 && v.opp.marked[l.miss[0]] === false);
     if (hn) return h('oppNear', `Achtung! ${opName()} fehlt in der ${lineName(hn.li)} nur noch die <b>${v.opp.card[hn.miss[0]]}</b>. Liegt sie aus: wegschnappen! Sonst kannst du ein Feld der Linie mit <b>Eis</b> einfrieren.`, 'worried');
@@ -984,7 +1034,7 @@
   function driveBot() {
     const v = S.view;
     if (!v || !v.tutorial || T.botTimer) return;
-    const botTurn = (v.phase === 'draft' && v.turn === 'opp') || (v.phase === 'action' && !v.oppDecided);
+    const botTurn = (v.phase === 'draft' && v.turn === 'opp') || (v.phase === 'action' && !v.oppDecided) || (v.phase === 'final' && v.final.turn === 'opp');
     if (!botTurn || !botMayMove()) return;
     T.botTimer = setTimeout(async () => {
       T.botTimer = null;
@@ -996,7 +1046,7 @@
 
   // ---------- Interaktion ----------
   function onCell(cell) {
-    const v = S.view; if (!v || v.phase !== 'action' || v.myAction || !S.act.type) return;
+    const v = S.view; if (!v || !canActNow(v) || !S.act.type) return;
     const who = cell.closest('#card-me') ? 'me' : 'opp';
     const i = +cell.dataset.i;
     const side = who === 'me' ? v.me : v.opp;
@@ -1085,6 +1135,7 @@
         Snd.play('select'); renderGame(v, true); break;
       }
       case 'pass': el.disabled = true; await act('act', { type: 'pass' }); break;
+      case 'finalskip': el.disabled = true; await act('act', { type: 'pass' }); break;
       case 'confirmact': {
         const s = S.act; if (!s.type) return;
         const target = s.type === 'tausch' ? s.pick : ['eis', 'bombe', 'joker'].includes(s.type) ? s.target : null;

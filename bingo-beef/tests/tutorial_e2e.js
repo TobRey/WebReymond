@@ -76,10 +76,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await waitBubble(/Neue Runde/, 15000); await shot('neue-runde');
   await waitBubble(/TIPP/, 20000); await sleep(400); await shot('tipp');
   await p.click('[data-act=coachnext]');
+  await waitBubble(/Chip-BINGO/); await sleep(300); await shot('chip-bingo');
+  check('Chips im Kartenkopf sichtbar', await p.isVisible('#cr-me'));
+  await p.click('[data-act=coachnext]');
   await waitBubble(/frei weiter/); await shot('frei');
   await p.click('[data-act=coachnext]');
   // Freies Spiel: Tipps folgen, Hinweise bestätigen, passen
-  let hints = 0;
+  let hints = 0, sawFinal = false;
   for (let i = 0; i < 600; i++) {
     const vv = await V(p);
     if (await p.isVisible('[data-act=coachok]')) {
@@ -95,7 +98,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         await p.locator('#dock [data-act=take]')[process.env.LOSE ? 'last' : 'first']().click({ force: true, timeout: 3000 });
       } else if (vv.phase === 'action' && !vv.myAction) {
         await p.locator('#actsheet [data-act=pass]').click({ force: true, timeout: 3000 });
-      } else await sleep(300);
+      } else if (vv.phase === 'final' && vv.final.turn === 'me') {
+        sawFinal = true;
+        if (vv.final.stage === 'pick') await p.locator('[data-act=finalskip]').click({ force: true, timeout: 3000 });
+        else await p.locator('#actsheet [data-act=pass]').click({ force: true, timeout: 3000 });
+      } else { if (vv.phase === 'final') sawFinal = true; await sleep(300); }
     } catch { await sleep(300); }
   }
   const vo = await V(p);

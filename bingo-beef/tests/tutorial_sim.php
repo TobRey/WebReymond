@@ -29,6 +29,7 @@ for ($g = 0; $g < $N; $g++) {
     while ($s['phase'] !== 'over') {
         $t += 1;
         if (Game::botStep($s, $t)) continue;
+        if ($s['phase'] === 'final' && $s['m']['final']['q'] === 1) fail('Bot spielt letzten Zug nicht');
         if ($s['phase'] === 'draft') {
             // Anfänger mit Tipps: setzt, was auf der Karte steht (bevorzugt Linien mit wenig Lücken), sonst Zufall
             $mk = $s['m']['market']; $best = null; $bv = -1;
@@ -38,6 +39,10 @@ for ($g = 0; $g < $N; $g++) {
             if ($best) Game::actPick($s, 0, $best, 'set', $t); else Game::actPick($s, 0, $mk[array_rand($mk)], 'chip', $t);
         }
         elseif ($s['phase'] === 'action') Game::actAction($s, 0, 'pass', null, $t);
+        elseif ($s['phase'] === 'final') {
+            if ($s['m']['final']['stage'] === 'pick' && $s['m']['market']) Game::actPick($s, 0, $s['m']['market'][0], 'chip', $t);
+            else Game::actAction($s, 0, 'pass', null, $t);
+        }
         if ($s['m']['round'] > 30) fail('endet nicht');
     }
     $rounds += $s['result']['rounds'];

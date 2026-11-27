@@ -91,6 +91,11 @@ const until = (p, fn, arg, t = 20000) => p.waitForFunction(fn, arg, { timeout: t
         await p.locator('#dock [data-act=take]').first().click({ force: true, timeout: 3000 });
         await sleep(250); return true;
       }
+      if (v.phase === 'final' && v.final.turn === 'me') {
+        if (v.final.stage === 'pick') await p.locator('[data-act=finalskip]').click({ force: true, timeout: 3000 });
+        else await p.locator('#actsheet [data-act=pass]').click({ force: true, timeout: 3000 });
+        await sleep(250); return true;
+      }
       if (allowAct && v.phase === 'action' && !v.myAction) {
         await p.locator('#actsheet [data-act=pass]').click({ force: true, timeout: 3000 });
         await sleep(250); return true;
@@ -127,7 +132,7 @@ const until = (p, fn, arg, t = 20000) => p.waitForFunction(fn, arg, { timeout: t
   await sleep(200);
   await shot(pa, '08-eis-target-phone');
   await pa.click('#actsheet [data-act=confirmact]');
-  await sleep(600);
+  await until(pb, () => window.__bbView().oppDecided === true, null, 5000);
   vb = await V(pb);
   check('Verdeckt: B sieht nur, dass A gewählt hat', vb.oppDecided === true && !JSON.stringify({ ...vb, actions: null }).includes('"eis"') && JSON.stringify(vb.opp.chips) === JSON.stringify(["I","I","B","N","G"]));
   await shot(pb, '09-opp-decided-ipad');
@@ -142,7 +147,7 @@ const until = (p, fn, arg, t = 20000) => p.waitForFunction(fn, arg, { timeout: t
 
   // ---- Szenario: Wegschnappen ----
   // Lege eine Zahl von B's Karte (unmarkiert) in die Auslage, A ist zuerst dran
-  tweak(code, '$m=&$s["m"]; $i=0; while($m["marked"][1][$i]) $i++; $n=$m["cards"][1][$i]; $k=array_search($n,$m["bag"],true); if($k!==false){ array_splice($m["bag"],$k,1); $old=$m["market"][0]; $m["market"][0]=$n; $m["bag"][]=$old; } $m["order"]=[0,1,1,0]; $m["pickIdx"]=0; unset($m["taken"][(string)$n]);');
+  tweak(code, '$m=&$s["m"]; foreach($m["cards"][1] as $i=>$n){ if(!$n || $m["marked"][1][$i] || in_array($n,$m["cards"][0],true)) continue; $k=array_search($n,$m["bag"],true); $j=array_search($n,$m["market"],true); if($j!==false){ [$m["market"][0],$m["market"][$j]]=[$m["market"][$j],$m["market"][0]]; break; } if($k!==false){ array_splice($m["bag"],$k,1); $m["bag"][]=$m["market"][0]; $m["market"][0]=$n; break; } } $m["order"]=[0,1,1,0]; $m["pickIdx"]=0;');
   await sleep(1300);
   va = await V(pa);
   const snatchN = va.market[0];
@@ -184,13 +189,33 @@ const until = (p, fn, arg, t = 20000) => p.waitForFunction(fn, arg, { timeout: t
   await until(mover, () => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('stupst')), null, 5000);
   check('Anstupsen kommt beim Gegner an', true);
 
-  // ---- Bis zum Sieg spielen (A bekommt zwei fast fertige Linien) ----
-  tweak(code, '$m=&$s["m"]; foreach([0,1,2,3,5,6,7,8] as $c) $m["marked"][0][$c]=true; $m["frozen"][0]=[];');
-  const ok = await runUntil((a) => a.phase === 'over', 300);
+  // ---- Chip-BINGO: sofortiger Sieg, Gegner bekommt einen letzten Zug ----
+  // A ist dran, hat B-I-N-G auf der Hand, und eine O-Kugel liegt aus
+  await runUntil((a) => a.phase === 'draft' && a.turn === 'me', 60, true);
+  tweak(code, '$m=&$s["m"]; $m["chips"][0]=["B","I","N","G"]; $o=null; foreach($m["bag"] as $k=>$n) if($n>=61){$o=$n; array_splice($m["bag"],$k,1); break;} $m["bag"][]=$m["market"][0]; $m["market"][0]=$o;');
+  await sleep(1300);
+  va = await V(pa);
+  await shot(pa, '15-chips-bing-phone');
+  check('Chip-Reihe zeigt B-I-N-G als 4/5', /4\/5/.test(await pa.textContent('#cr-me')));
+  const oBall = va.market.find((n) => n >= 61);
+  await pa.click(`.mball[data-n="${oBall}"]`, { force: true });
+  await pa.locator('#dock [data-act=take][data-use=chip]').click({ force: true });
+  await until(pb, () => window.__bbView().phase === 'final', null, 5000);
+  await sleep(700);
+  await shot(pb, '16-letzter-zug-ipad'); await shot(pa, '17-bingo-wartet-phone');
+  vb = await V(pb);
+  check('Chip-BINGO sofort erkannt, Gegner hat letzten Zug', vb.phase === 'final' && vb.final.turn === 'me' && vb.final.reason === 'bingo' && /Letzter Zug/.test(await pb.textContent('#status')));
+  check('Sieger kann im letzten Zug nicht ziehen', !!(await pa.evaluate(async ([c, n]) => { const t = localStorage.getItem('bb:t:' + c); return (await (await fetch('api.php?a=pick', { method: 'POST', body: JSON.stringify({ code: c, token: t, n, use: 'chip' }) })).json()).actionError; }, [code, (await V(pa)).market[0] || 1])));
+  await pb.click('[data-act=finalskip]');
+  await pb.waitForSelector('#actsheet.open [data-act=pass]');
+  await shot(pb, '18-letzter-zug-aktion-ipad');
+  check('Letzter Zug bietet nur Joker und Tausch', (await pb.$$eval('#actsheet .act', (x) => x.map((b) => b.dataset.t))).join() === 'joker,tausch');
+  await pb.click('#actsheet [data-act=pass]');
+  await until(pa, () => window.__bbView().phase === 'over', null, 6000);
   await sleep(1500);
-  await shot(pa, '15-over-phone'); await shot(pb, '16-over-ipad');
+  await shot(pa, '19-over-bingo-phone'); await shot(pb, '20-over-ipad');
   va = await V(pa); vb = await V(pb);
-  check('Match endet mit Ergebnis auf beiden Geräten', ok && va.result && vb.result && ((va.result.winner === 'me') === (vb.result.winner === 'opp')), JSON.stringify(va.result));
+  check('Siegeranzeige sofort nach dem letzten Zug (Chip-BINGO)', va.result.winner === 'me' && va.result.how === 'bingo' && vb.result.winner === 'opp' && /Chip-BINGO/.test(await pa.textContent('.over .res')));
 
   // ---- Revanche ----
   await pa.click('[data-act=rematch]'); await sleep(1500);
