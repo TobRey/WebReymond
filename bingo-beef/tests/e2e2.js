@@ -189,6 +189,39 @@ const until = (p, fn, arg, t = 20000) => p.waitForFunction(fn, arg, { timeout: t
   await until(mover, () => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('stupst')), null, 5000);
   check('Anstupsen kommt beim Gegner an', true);
 
+  // ---- Viereck → Rubbellos → freirubbeln ----
+  await runUntil((a) => a.phase === 'draft' && a.turn === 'me', 60, true);
+  // Felder 0,1,5 von A gestempelt, Zahl von Feld 6 liegt aus; A hat keine Chips
+  tweak(code, '$m=&$s["m"]; foreach([0,1,5] as $c) $m["marked"][0][$c]=true; $m["marked"][0][6]=false; $m["chips"][0]=[]; $m["squares"][0]=[]; $m["tickets"][0]=0; $n=$m["cards"][0][6]; unset($m["taken"][(string)$n]); $k=array_search($n,$m["bag"],true); if($k!==false) array_splice($m["bag"],$k,1); $j=array_search($n,$m["market"],true); if($j===false){ $m["bag"][]=$m["market"][0]; $m["market"][0]=$n; }');
+  await sleep(1300);
+  va = await V(pa);
+  const sqN = va.me.card[6];
+  await pa.click(`.mball[data-n="${sqN}"]`, { force: true });
+  await pa.locator('#dock [data-act=take][data-use=set]').click({ force: true });
+  await until(pa, () => window.__bbView().me.tickets === 1, null, 5000);
+  await sleep(400);
+  await shot(pa, '15a-viereck-phone');
+  check('Viereck gibt ein Rubbellos (Knopf sichtbar)', await pa.isVisible('.ticketbtn'));
+  await pa.click('.ticketbtn');
+  await pa.waitForSelector('.scratch canvas');
+  await sleep(400);
+  await shot(pa, '15b-rubbellos-phone');
+  // Mit dem Finger rubbeln (Zickzack über das Feld)
+  const box = await pa.locator('.t-field canvas').boundingBox();
+  await pa.mouse.move(box.x + 5, box.y + 10); await pa.mouse.down();
+  for (let row = 0; row < 6; row++) for (let i = 0; i <= 12; i++) {
+    const x = box.x + (row % 2 ? (12 - i) : i) * box.width / 12, y = box.y + 8 + row * (box.height - 16) / 5;
+    await pa.mouse.move(x, y);
+  }
+  await pa.mouse.up();
+  await pa.waitForSelector('.scratch [data-act=scratchclose]', { timeout: 5000 });
+  await sleep(700);
+  await shot(pa, '15c-rubbellos-frei-phone');
+  const vt = await V(pa);
+  check('Freirubbeln bringt 3 Chips', vt.me.chips.length === 3 && vt.me.tickets === 0, vt.me.chips.join(''));
+  await pa.click('.scratch [data-act=scratchclose]');
+  check('Rubbellos geschlossen, Los verbraucht', !(await pa.$('.scratch')) && !(await pa.isVisible('.ticketbtn')));
+
   // ---- Chip-BINGO: sofortiger Sieg, Gegner bekommt einen letzten Zug ----
   // A ist dran, hat B-I-N-G auf der Hand, und eine O-Kugel liegt aus
   await runUntil((a) => a.phase === 'draft' && a.turn === 'me', 60, true);

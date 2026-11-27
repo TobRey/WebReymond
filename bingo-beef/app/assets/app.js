@@ -33,6 +33,7 @@
     sack: '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M8 3h8l-2 4h-4zM7 8h10c3 3 4 6 4 9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4c0-3 1-6 4-9z" fill="currentColor"/></svg>',
     target: '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.4" fill="none"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>',
     close: '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+    ticket: '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 7a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-3a2 2 0 0 0 0-4z" fill="currentColor"/><path d="M9 6v12" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"/></svg>',
   };
   const ACT = {
     bunker: { n: 'Bunker', d: 'Deine Karte ist bis Ende der nächsten Runde vor Eis und Bombe geschützt. Wird vor Angriffen abgewickelt.', cost: ['B'] },
@@ -112,6 +113,8 @@
         case 'freeze': this.noise(0.6, 0.05, 0, 4000); this.tone(2000, 0.5, 'sine', 0.04, 0, 600); break;
         case 'shield': this.tone(110, 0.25, 'sawtooth', 0.08, 0, 60); this.tone(1400, 0.3, 'triangle', 0.05, 0.04, 2200); break;
         case 'bomb': this.noise(0.7, 0.12, 0, 120); this.tone(90, 0.5, 'sawtooth', 0.09, 0, 40); break;
+        case 'coin': [1318, 1760, 1318, 2093].forEach((f, i) => this.tone(f, 0.09, 'square', 0.05, i * 0.09)); break;
+        case 'scratch': this.noise(0.06, 0.025, 0, 3000); break;
         case 'nudge': this.tone(500, 0.08, 'square', 0.07); this.tone(500, 0.08, 'square', 0.07, 0.15); break;
         case 'win': [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.18, 'square', 0.07, i * 0.12)); break;
         case 'lose': [392, 349, 311, 262].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.07, i * 0.18)); break;
@@ -212,6 +215,7 @@
     <li>Eine Kugel kannst du auf deine Karte <b>setzen</b> (wenn die Zahl drauf ist) oder als <b>Chip</b> behalten. Genommene Kugeln sind für den Gegner weg – du kannst ihm also Zahlen <b>wegschnappen</b>.</li>
     <li>Danach wählen beide <b>verdeckt</b> eine Aktion (oder passen). Bezahlt wird mit Chips; die Buchstaben B-I-N-G-O stehen für die Aktionen.</li>
     <li><b>Sieg:</b> 2 fertige Linien (Reihe, Spalte, Diagonale) <b>oder Chip-BINGO</b>: 5 Chips in der Reihenfolge <b>B-I-N-G-O</b>. Eingefrorene Felder zählen nicht.</li>
+    <li><b>Viereck:</b> 4 gestempelte Felder im Quadrat (2×2) = ein <b>Rubbellos</b> mit 3 zufälligen Chips.</li>
     <li>Wer zuerst so weit ist, hat sofort BINGO – der Gegner bekommt aber noch <b>einen letzten Zug</b>, um gleichzuziehen. Kann jemand gar nicht mehr gewinnen, ist das Match sofort vorbei.</li>
     <li>Kein Zeitlimit: Die Partie wartet. Du kannst den Gegner anstupsen – oder über den Tag verteilt spielen.</li></ul>`;
 
@@ -298,6 +302,7 @@
         <div class="brand" aria-label="Bingo Beef"><span>BINGO</span><span>BEEF</span></div>
         <div class="roundinfo"><b id="rnd">RUNDE 1</b><span id="bag"></span></div>
         <div class="hdr-btns">
+          <button class="iconbtn ticketbtn hidden" data-act="scratch" aria-label="Rubbellos aufrubbeln">${ICON.ticket}<b>0</b></button>
           <button class="iconbtn" data-act="sack" aria-label="Kugelsack-Übersicht">${ICON.sack}</button>
           <button class="iconbtn txt" data-act="rules" aria-label="Regeln">?</button>
           ${muteBtn()}
@@ -430,6 +435,8 @@
     renderStatus(v, opName);
     renderMarket(v, quiet);
     renderChipRow($('#cr-me'), v.me);
+    const tb = $('.ticketbtn');
+    if (tb) { tb.classList.toggle('hidden', !v.me.tickets || v.phase === 'over' || v.phase === 'lobby'); tb.querySelector('b').textContent = v.me.tickets; }
     renderChipRow($('#ch-opp'), v.opp);
     renderOppInfo(v);
     renderCard('me', v.me, $('#card-me'), v, quiet);
@@ -449,6 +456,7 @@
     let h = '';
     if (side.bunker) h += `<span class="badge">${ICON.bunker}BUNKER</span>`;
     if (side.extra) h += '<span class="badge n">+1 KUGEL</span>';
+    if (side.tickets) h += `<span class="badge tk">${ICON.ticket}${side.tickets}</span>`;
     return h;
   }
   function chipHtml(l, cls = '') { return `<span class="chip ${cls}" data-l="${l}">${l}</span>`; }
@@ -812,6 +820,15 @@
       case 'line_lost': toast(e.who === 'me' ? `Deine ${lineName(e.line)} zählt gerade nicht.` : `${opName}s ${lineName(e.line)} zählt gerade nicht.`); break;
       case 'thaw': fxCell(e.who, e.cell, 'thaw', 800); break;
       case 'reveal': showReveal(e, v); break;
+      case 'square':
+        e.cells.forEach((c, k) => fxCell(e.who, c, 'sqfx', 1300, k * 90));
+        if (e.who === 'me') { Snd.play('coin'); banner('VIERECK!<small>Du bekommst ein Rubbellos</small>', 'mustard', 1700); }
+        else toast(`${opName} hat ein Viereck – und ein Rubbellos.`);
+        break;
+      case 'scratch':
+        if (e.who === 'me') openScratch(e.letters, e.kept);
+        else toast(`${opName} rubbelt: ${e.letters.join(' ')}${e.kept < 3 ? ' (Chips voll)' : ''}`);
+        break;
       case 'final_turn': {
         const why = e.reason === 'bingo' ? 'CHIP-BINGO' : '2 LINIEN';
         Snd.play(e.who === 'me' ? 'line' : 'snatch');
@@ -942,6 +959,7 @@
     }
     if (v.phase === 'final' && v.final.turn === 'me') return h('final' + v.matchNo, `<b>Letzter Zug!</b> ${opName()} hat ${v.final.reason === 'bingo' ? 'Chip-BINGO' : '2 Linien'}. Du darfst noch einmal: Nimm die Kugel, die dir fehlt – oder spiel danach Joker bzw. Tausch. Sonst ist das Match vorbei.`, 'worried');
     if (v.phase === 'final') return null;
+    if (v.me.tickets > 0) return h('ticket', `<b>Viereck!</b> Vier gestempelte Felder im Quadrat bringen ein <b>Rubbellos</b>. Tippe oben auf das Los und rubbel 3 zufällige Chips frei!`, 'wave');
     if (v.opp.bingoLen >= 3 && v.opp.bingoLen === v.opp.chips.length) return h('oppChips', `Achtung! ${opName()} hat schon ${kw(v.opp.chips.join('-'))} in der Chip-Reihe. Ihm fehlt nur noch ${v.opp.bingoLen === 3 ? 'G und O' : 'das O'} – schnapp ihm die Kugeln mit ${kw(L[v.opp.bingoLen])} weg!`, 'worried');
     if (v.me.bingoLen >= 2 && v.me.bingoLen === v.me.chips.length) return h('myChips', `Deine Chips ergeben schon ${kw(v.me.chips.join('-'))}! Nimm als Nächstes eine Kugel mit ${kw(L[v.me.bingoLen])} als Chip – dann kommst du dem Chip-BINGO näher.`, 'wave');
     const mine = lineState(v.me, v), his = lineState(v.opp, v);
@@ -1044,6 +1062,63 @@
     }, v.phase === 'action' ? 900 : 1300);
   }
 
+  // ---------- Rubbellos ----------
+  function closeScratch() { const el = $('.scratch'); if (el) el.parentNode.removeChild(el); S.scratchFinish = null; }
+  function openScratch(letters, kept) {
+    const g = $('#g'); if (!g) return;
+    closeScratch();
+    const el = document.createElement('div');
+    el.className = 'scratch';
+    el.innerHTML = `<div class="ticket" role="dialog" aria-label="Rubbellos">
+      <div class="t-hdr">${ICON.ticket} RUBBELLOS ${ICON.ticket}</div>
+      <div class="t-sub">Rubbel die Felder mit dem Finger frei!</div>
+      <div class="t-field"><div class="t-slots">${letters.map((l, i) => `<span class="chip big ${i >= kept ? 'lost' : ''}" data-l="${l}">${l}</span>`).join('')}</div><canvas aria-hidden="true"></canvas></div>
+      <div class="t-res" aria-live="polite"></div>
+      <div class="t-btns"><button class="btn light small" data-act="scratchall">Alles aufdecken</button></div></div>`;
+    g.appendChild(el);
+    const field = $('.t-field', el), cv = $('canvas', el);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const r = field.getBoundingClientRect();
+    cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+    const ctx = cv.getContext('2d');
+    const grd = ctx.createLinearGradient(0, 0, cv.width, cv.height);
+    grd.addColorStop(0, '#d9d9d9'); grd.addColorStop(0.45, '#b8b8b8'); grd.addColorStop(0.55, '#eeeeee'); grd.addColorStop(1, '#a9a9a9');
+    ctx.fillStyle = grd; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = 'rgba(0,0,0,.08)';
+    for (let i = 0; i < 400; i++) ctx.fillRect(Math.random() * cv.width, Math.random() * cv.height, 2 * dpr, 2 * dpr);
+    ctx.fillStyle = 'rgba(80,80,80,.55)'; ctx.font = `${11 * dpr}px PS2P, monospace`; ctx.textAlign = 'center';
+    for (let i = 0; i < 3; i++) ctx.fillText('RUBBEL!', cv.width * (i * 2 + 1) / 6, cv.height / 2 + 5 * dpr);
+    ctx.globalCompositeOperation = 'destination-out';
+    let down = false, last = null, moves = 0, done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      cv.classList.add('gone');
+      $$('.t-slots .chip', el).forEach((c, i) => setTimeout(() => c.classList.add('pop'), i * 140));
+      Snd.play('coin');
+      $('.t-res', el).innerHTML = kept === 3 ? `<b>+3 Chips!</b> ${letters.join(' · ')}` : kept ? `<b>+${kept} Chip${kept === 1 ? '' : 's'}</b> – ${3 - kept} verfallen (max. 5 Chips)` : 'Deine Chips sind voll (5) – diesmal verfällt alles.';
+      $('.t-btns', el).innerHTML = '<button class="btn mustard" data-act="scratchclose">Einsacken</button>';
+    };
+    S.scratchFinish = finish;
+    const pos = (ev) => { const b = cv.getBoundingClientRect(); return [(ev.clientX - b.left) * dpr, (ev.clientY - b.top) * dpr]; };
+    const clearedRatio = () => {
+      const d = ctx.getImageData(0, 0, cv.width, cv.height).data; let clear = 0, n = 0;
+      for (let i = 3; i < d.length; i += 4 * 24) { n++; if (d[i] < 40) clear++; }
+      return n ? clear / n : 1;
+    };
+    const rub = (ev) => {
+      if (!down || done) return;
+      const [x, y] = pos(ev);
+      ctx.lineWidth = 34 * dpr; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(...(last || [x, y])); ctx.lineTo(x + 0.1, y); ctx.stroke();
+      last = [x, y];
+      if (++moves % 6 === 0) { Snd.play('scratch'); if (clearedRatio() > 0.5) finish(); }
+    };
+    cv.addEventListener('pointerdown', (ev) => { down = true; last = null; if (cv.setPointerCapture) cv.setPointerCapture(ev.pointerId); rub(ev); });
+    cv.addEventListener('pointermove', rub);
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => cv.addEventListener(t, () => { down = false; last = null; }));
+    if (RM.matches) finish();
+  }
+
   // ---------- Interaktion ----------
   function onCell(cell) {
     const v = S.view; if (!v || !canActNow(v) || !S.act.type) return;
@@ -1135,6 +1210,9 @@
         Snd.play('select'); renderGame(v, true); break;
       }
       case 'pass': el.disabled = true; await act('act', { type: 'pass' }); break;
+      case 'scratch': if ($('.scratch')) break; el.disabled = true; await act('scratch'); el.disabled = false; break;
+      case 'scratchall': if (S.scratchFinish) S.scratchFinish(); break;
+      case 'scratchclose': closeScratch(); break;
       case 'finalskip': el.disabled = true; await act('act', { type: 'pass' }); break;
       case 'confirmact': {
         const s = S.act; if (!s.type) return;

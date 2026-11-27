@@ -5,7 +5,7 @@ require __DIR__ . '/../app/config.php';
 require __DIR__ . '/../app/lib/game.php';
 function fail($m, $s) { fwrite(STDERR, "FEHLER: $m\n" . json_encode(array_diff_key($s['m'], ['bag' => 1])) . "\n"); exit(1); }
 $N = (int)($argv[1] ?? 500);
-$st = ['matches' => 0, 'how' => [], 'finals' => 0, 'catchUp' => 0, 'draws' => 0, 'rounds' => 0, 'maxRounds' => 0, 'blocked' => 0, 'eis' => 0, 'bombe' => 0, 'joker' => 0, 'tausch' => 0, 'nachlegen' => 0, 'bunker' => 0, 'snatch' => 0, 'rejectedTurn' => 0];
+$st = ['matches' => 0, 'scratch' => 0, 'scratchEnd' => 0, 'how' => [], 'finals' => 0, 'catchUp' => 0, 'draws' => 0, 'rounds' => 0, 'maxRounds' => 0, 'blocked' => 0, 'eis' => 0, 'bombe' => 0, 'joker' => 0, 'tausch' => 0, 'nachlegen' => 0, 'bunker' => 0, 'snatch' => 0, 'rejectedTurn' => 0];
 $now = 1.0;
 $s = Game::newRoom('TESTAA', 'A', 'x', $now);
 $s['players'][1] = Game::newPlayer('B', 'y', $now);
@@ -25,6 +25,18 @@ while ($st['matches'] < $N) {
     }
     if ($m['round'] > 30) fail('Partie endet nicht', $s);
     if (in_array($s['phase'], ['draft', 'action'], true)) {
+        for ($pp = 0; $pp < 2; $pp++) for ($r = 0; $r < 4; $r++) for ($c = 0; $c < 4; $c++) {
+            $cs = [$r * 5 + $c, $r * 5 + $c + 1, $r * 5 + $c + 5, $r * 5 + $c + 6];
+            if (count(array_filter($cs, fn($i) => $m['marked'][$pp][$i])) === 4 && !in_array($r * 4 + $c, $m['squares'][$pp], true)) fail('Viereck ohne Rubbellos', $s);
+        }
+        // Rubbeln (zufällig)
+        for ($pp = 0; $pp < 2; $pp++) if ($m['tickets'][$pp] > 0 && mt_rand(0, 1)) {
+            $before = count($s['m']['chips'][$pp]);
+            Game::actScratch($s, $pp, $now); $st['scratch']++;
+            if (count($s['m']['chips'][$pp]) > 5 || count($s['m']['chips'][$pp]) < $before) fail('Rubbeln: Chips falsch', $s);
+            if ($s['phase'] !== 'draft' && $s['phase'] !== 'action') { $st['scratchEnd']++; continue 2; }
+            $m = $s['m'];
+        }
         if (Game::meets($s, 0) || Game::meets($s, 1)) fail('Sieg nicht sofort erkannt', $s);
         if (!Game::canStillWin($s, 0) || !Game::canStillWin($s, 1)) fail('Festgefahren nicht erkannt', $s);
     }

@@ -64,6 +64,8 @@ Abgelaufene Räume (7 Tage ohne Aktivität, einstellbar mit `BB_ROOM_TTL` in `co
 
 **Tutorial:** Auf der Startseite „Tutorial mit Kalle“ – das Maskottchen Kalle führt Schritt für Schritt durch eine Übungspartie gegen den Bot Robo-Rudi (setzen, wegschnappen, Chips, Eis, Aufdecken) und gibt danach Hinweise in spannenden Momenten. Danach kann man beliebig oft gegen Rudi weiterspielen.
 
+**Viereck & Rubbellos:** Bilden 4 gestempelte Felder ein Quadrat (2×2, das freie Mittelfeld zählt mit), gibt es ein Rubbellos. Oben erscheint ein Los-Knopf; beim Freirubbeln mit dem Finger kommen 3 zufällige Chips heraus (maximal 5 Chips, der Rest verfällt). Jedes Quadrat zählt nur einmal.
+
 Deine Chips (mit B-I-N-G-O-Fortschritt) siehst du immer im Kopf deiner Karte und im Aktionsfenster.
 
 Optionen im Spiel: **Auto-Setzen** (passende Zahlen automatisch setzen), **Tipps** (Vorschlag für die beste Kugel), **Kugelsack-Übersicht**, **Anstupsen**.

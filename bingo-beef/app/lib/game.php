@@ -117,6 +117,7 @@ final class Game
             'first' => random_int(0, 1), 'chips' => [[], []], 'taken' => [],
             'bunker' => [0, 0], 'extra' => [false, false], 'act' => [null, null],
             'linesDone' => [[], []], 'reveal' => null, 'script' => $script, 'final' => null,
+            'squares' => [[], []], 'tickets' => [0, 0],
         ];
         if ($script) $s['m']['first'] = 1; // → Spieler beginnt
         $s['result'] = null;
@@ -149,6 +150,7 @@ final class Game
         if (empty($s['tutorial']) || !$s['m']) return false;
         $m = $s['m'];
         $script = ($s['matchNo'] === 1 && $m['round'] === 1) ? $m['script'] : null;
+        if (($m['tickets'][$b] ?? 0) > 0 && in_array($s['phase'], ['draft', 'action', 'final'], true)) { self::actScratch($s, $b, $t); return true; }
         if ($s['phase'] === 'draft' && ($m['order'][$m['pickIdx']] ?? -1) === $b) {
             if ($script) {
                 $n = in_array($script['d'], $m['market'], true) ? $script['d'] : $script['c'];
@@ -343,6 +345,7 @@ final class Game
         unset($m);
         self::ev($s, 'pick', ['p' => $p, 'n' => $n, 'use' => $use, 'cell' => $use === 'set' ? $idx : null, 'snatched' => $snatched, 'oppCell' => $snatched ? $oIdx : null], $t);
         self::trackLines($s, $t);
+        self::checkSquares($s, $t);
         if ($final) { $s['m']['final']['stage'] = 'act'; return ['ok' => true]; }
         // Sieg sofort prüfen (2 Linien / Chip-BINGO / niemand kommt mehr weiter)
         if (self::evaluate($s, $t)) return ['ok' => true];
@@ -494,6 +497,7 @@ final class Game
         unset($m);
         self::ev($s, 'reveal', ['res' => $res, 'round' => $round], $t);
         self::trackLines($s, $t);
+        self::checkSquares($s, $t);
         if (self::evaluate($s, $t)) return;
         // Eis taut ab
         for ($p = 0; $p < 2; $p++) {
@@ -506,6 +510,38 @@ final class Game
         if (self::evaluate($s, $t)) return;
         if (!$s['m']['bag']) { self::finalCheck($s, $t); return; }
         self::newRound($s, $t);
+    }
+
+    // ---------- Vierecke & Rubbellose ----------
+    /** 2×2-Block aus gestempelten Feldern → einmalig ein Rubbellos. */
+    private static function checkSquares(array &$s, float $t): void
+    {
+        for ($p = 0; $p < 2; $p++) {
+            for ($r = 0; $r < 4; $r++) for ($c = 0; $c < 4; $c++) {
+                $b = $r * 4 + $c;
+                if (in_array($b, $s['m']['squares'][$p], true)) continue;
+                $cells = [$r * 5 + $c, $r * 5 + $c + 1, $r * 5 + $c + 5, $r * 5 + $c + 6];
+                foreach ($cells as $i) if (!$s['m']['marked'][$p][$i]) continue 2;
+                $s['m']['squares'][$p][] = $b;
+                $s['m']['tickets'][$p]++;
+                self::ev($s, 'square', ['p' => $p, 'cells' => $cells], $t);
+            }
+        }
+    }
+
+    /** Rubbellos aufrubbeln: 3 zufällige Chips (bis maximal 5 Chips, der Rest verfällt). */
+    public static function actScratch(array &$s, int $p, float $t): array
+    {
+        if (!in_array($s['phase'], ['draft', 'action', 'final'], true)) return ['err' => 'Gerade kannst du nicht rubbeln.'];
+        if (($s['m']['tickets'][$p] ?? 0) < 1) return ['err' => 'Du hast kein Rubbellos.'];
+        $s['m']['tickets'][$p]--;
+        $letters = [];
+        for ($i = 0; $i < 3; $i++) $letters[] = 'BINGO'[random_int(0, 4)];
+        $kept = 0;
+        foreach ($letters as $l) if (count($s['m']['chips'][$p]) < self::CHIP_MAX) { $s['m']['chips'][$p][] = $l; $kept++; }
+        self::ev($s, 'scratch', ['p' => $p, 'letters' => $letters, 'kept' => $kept], $t);
+        if ($s['phase'] === 'draft' || $s['phase'] === 'action') self::evaluate($s, $t);
+        return ['ok' => true];
     }
 
     // ---------- Sieg & Spielende ----------
@@ -631,6 +667,7 @@ final class Game
             $r2 = [null, null]; $r2[$p] = $res; $r2[1 - $p] = ['type' => 'pass'];
             self::ev($s, 'reveal', ['res' => $r2, 'round' => $s['m']['round'], 'final' => true], $t);
             self::trackLines($s, $t);
+            self::checkSquares($s, $t);
             $m = &$s['m'];
         }
         // Kugeln der Auslage zurück, auswerten
@@ -709,6 +746,7 @@ final class Game
                     'chips' => $m['chips'][$i], 'lines' => self::completeLines($s, $i),
                     'bunker' => $m['bunker'][$i] >= $m['round'], 'extra' => $m['extra'][$i],
                     'bingoLen' => self::chipPrefix($m['chips'][$i]), 'canWin' => self::canStillWin($s, $i),
+                    'tickets' => $m['tickets'][$i] ?? 0, 'squares' => $m['squares'][$i] ?? [],
                 ];
             };
             $out['me'] = $side($p);

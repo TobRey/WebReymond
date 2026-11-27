@@ -123,6 +123,9 @@ try {
             case 'bot':
                 $changed = Game::botStep($s, $now);
                 break;
+            case 'scratch':
+                $r = Game::actScratch($s, $p, $now);
+                $changed = true; break;
             case 'nudge':
                 $r = Game::actNudge($s, $p, $now);
                 $changed = true; break;
