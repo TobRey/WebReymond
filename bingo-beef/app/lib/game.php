@@ -216,14 +216,7 @@ final class Game
             $hi = array_search($n, $m['cards'][$h], true);
             $deny = 0;
             if ($hi !== false && !$m['marked'][$h][$hi]) foreach ($his as $l) if (!$l['dead'] && $l['miss'] && in_array($hi, $l['cells'], true)) $deny += count($l['miss']) === 1 ? 4 : 1 / count($l['miss']);
-            // Chip-Wert: passt der Buchstabe als nächster in die B-I-N-G-O-Reihe?
-            $chips = $m['chips'][$b]; $pre = self::chipPrefix($chips);
-            $chipV = count($chips) < self::CHIP_MAX ? 1.3 : 0;
-            if ($chipV && $pre === count($chips) && 'BINGO'[$pre] === self::letter($n)) $chipV += 1 + 2 * $pre;
-            // Spieler kurz vor Chip-BINGO? Dann seinen nächsten Buchstaben wegschnappen
-            $hc = $m['chips'][$h]; $hp = self::chipPrefix($hc);
-            if ($hp >= 3 && $hp === count($hc) && 'BINGO'[$hp] === self::letter($n)) $deny += 2 * $hp;
-            $opts = [['chip', $chipV + $deny]];
+            $opts = [['chip', (count($m['chips'][$b]) < self::CHIP_MAX ? 1.3 : 0) + $deny]];
             if ($bi !== false && !$m['marked'][$b][$bi]) {
                 $v = 1;
                 foreach ($mine as $l) if (!$l['dead'] && $l['miss'] && in_array($bi, $l['cells'], true)) $v += count($l['miss']) === 1 ? 12 : 6 / count($l['miss']);
@@ -349,7 +342,7 @@ final class Game
         self::trackLines($s, $t);
         self::checkSquares($s, $t);
         if ($final) { $s['m']['final']['stage'] = 'act'; return ['ok' => true]; }
-        // Sieg sofort prüfen (2 Linien / Chip-BINGO / niemand kommt mehr weiter)
+        // Sieg sofort prüfen (2 Linien / niemand kommt mehr weiter)
         if (self::evaluate($s, $t)) return ['ok' => true];
         if ($done) {
             // Übrige Kugeln zurück in den Sack (zufällige Position)
@@ -534,7 +527,7 @@ final class Game
         }
     }
 
-    /** Rubbellos aufrubbeln: 3 zufällige Chips (bis maximal 5 Chips, der Rest verfällt). */
+    /** Rubbellos aufrubbeln: 3 zufällige Chips (bis maximal 5 Chips, der Rest verfällt). 3 gleiche = Gratis-Bombe. */
     public static function actScratch(array &$s, int $p, float $t): array
     {
         if (!in_array($s['phase'], ['draft', 'action', 'final'], true)) return ['err' => 'Gerade kannst du nicht rubbeln.'];
@@ -547,27 +540,17 @@ final class Game
         $jackpot = $letters[0] === $letters[1] && $letters[1] === $letters[2];
         if ($jackpot) $s['m']['bombs'][$p] = ($s['m']['bombs'][$p] ?? 0) + 1;
         self::ev($s, 'scratch', ['p' => $p, 'letters' => $letters, 'kept' => $kept, 'jackpot' => $jackpot], $t);
-        if ($s['phase'] === 'draft' || $s['phase'] === 'action') self::evaluate($s, $t);
         return ['ok' => true];
     }
 
     // ---------- Sieg & Spielende ----------
-    public static function chipPrefix(array $chips): int
-    {
-        $k = 0;
-        while ($k < count($chips) && $k < 5 && $chips[$k] === 'BINGO'[$k]) $k++;
-        return $k;
-    }
-
-    public static function chipBingo(array $chips): bool { return implode('', $chips) === 'BINGO'; }
-
-    /** Siegbedingung erfüllt: 2 fertige Linien oder Chip-BINGO (B-I-N-G-O in dieser Reihenfolge). */
+    /** Siegbedingung erfüllt: 2 fertige Linien. */
     public static function meets(array $s, int $p): bool
     {
-        return count(self::completeLines($s, $p)) >= self::LINES_TO_WIN || self::chipBingo($s['m']['chips'][$p]);
+        return count(self::completeLines($s, $p)) >= self::LINES_TO_WIN;
     }
 
-    /** Kann Spieler p überhaupt noch gewinnen? (2 Linien erreichbar oder Chip-BINGO möglich) */
+    /** Kann Spieler p überhaupt noch gewinnen? (2 Linien noch erreichbar, notfalls per Joker oder Tausch) */
     public static function canStillWin(array $s, int $p): bool
     {
         $m = $s['m'];
@@ -576,9 +559,6 @@ final class Game
         foreach ($alive as $n => $_) $letterAlive[self::letter((int)$n)]++;
         $hand = array_count_values($m['chips'][$p]);
         $have = fn($l) => ($hand[$l] ?? 0) > 0 || $letterAlive[$l] > 0;
-        // Chip-BINGO noch möglich?
-        $chipOk = $have('B') && $have('I') && $have('N') && $have('G') && $have('O');
-        if ($chipOk) return true;
         // Linien: fertig + noch erreichbar (ein totes Feld lässt sich per Joker oder Tausch retten)
         $card = $m['cards'][$p]; $mk = $m['marked'][$p];
         $done = 0; $reach = 0;
@@ -616,7 +596,7 @@ final class Game
 
     private static function reason(array $s, int $p): string
     {
-        return count(self::completeLines($s, $p)) >= self::LINES_TO_WIN ? 'lines' : 'bingo';
+        return 'lines';
     }
 
     /** Beide erfüllen die Siegbedingung: mehr Linien gewinnt, sonst unentschieden. */
@@ -687,13 +667,11 @@ final class Game
         return ['ok' => true];
     }
 
-    /** Sack leer oder alle festgefahren: mehr Linien, dann längere Chip-Reihe, dann mehr Chips, sonst unentschieden. */
+    /** Sack leer oder alle festgefahren: mehr Linien, dann mehr Chips, sonst unentschieden. */
     private static function finalCheck(array &$s, float $t, string $how = 'sack'): void
     {
         $a = count(self::completeLines($s, 0)); $b = count(self::completeLines($s, 1));
         if ($a !== $b) { self::endMatch($s, $a > $b ? 0 : 1, $how, $t); return; }
-        $pa = self::chipPrefix($s['m']['chips'][0]); $pb = self::chipPrefix($s['m']['chips'][1]);
-        if ($pa !== $pb) { self::endMatch($s, $pa > $pb ? 0 : 1, $how, $t); return; }
         $ca = count($s['m']['chips'][0]); $cb = count($s['m']['chips'][1]);
         if ($ca !== $cb) { self::endMatch($s, $ca > $cb ? 0 : 1, $how, $t); return; }
         self::endMatch($s, null, 'draw', $t);
@@ -763,7 +741,7 @@ final class Game
                     'card' => $m['cards'][$i], 'marked' => $m['marked'][$i], 'frozen' => (object)$m['frozen'][$i],
                     'chips' => $m['chips'][$i], 'lines' => self::completeLines($s, $i),
                     'bunker' => $m['bunker'][$i] >= $m['round'], 'extra' => $m['extra'][$i],
-                    'bingoLen' => self::chipPrefix($m['chips'][$i]), 'canWin' => self::canStillWin($s, $i),
+                    'canWin' => self::canStillWin($s, $i),
                     'tickets' => $m['tickets'][$i] ?? 0, 'squares' => $m['squares'][$i] ?? [], 'bombs' => $m['bombs'][$i] ?? 0,
                 ];
             };

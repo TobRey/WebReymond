@@ -76,7 +76,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await waitBubble(/Neue Runde/, 15000); await shot('neue-runde');
   await waitBubble(/TIPP/, 20000); await sleep(400); await shot('tipp');
   await p.click('[data-act=coachnext]');
-  await waitBubble(/Chip-BINGO/); await sleep(300); await shot('chip-bingo');
+  await waitBubble(/Viereck/); await sleep(300); await shot('chips-viereck');
   check('Chips im Kartenkopf sichtbar', await p.isVisible('#cr-me'));
   await p.click('[data-act=coachnext]');
   await waitBubble(/frei weiter/); await shot('frei');

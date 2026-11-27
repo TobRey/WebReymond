@@ -219,7 +219,7 @@
     <li>Jede Runde liegen <b>4 Kugeln</b> offen aus. Ihr nehmt abwechselnd je 2 (Reihenfolge A–B–B–A). Wer weniger Linien hat, beginnt.</li>
     <li>Eine Kugel kannst du auf deine Karte <b>setzen</b> (wenn die Zahl drauf ist) oder als <b>Chip</b> behalten. Genommene Kugeln sind für den Gegner weg – du kannst ihm also Zahlen <b>wegschnappen</b>.</li>
     <li>Danach wählen beide <b>verdeckt</b> eine Aktion (oder passen). Bezahlt wird mit Chips; die Buchstaben B-I-N-G-O stehen für die Aktionen.</li>
-    <li><b>Sieg:</b> 2 fertige Linien (Reihe, Spalte, Diagonale) <b>oder Chip-BINGO</b>: 5 Chips in der Reihenfolge <b>B-I-N-G-O</b>. Eingefrorene Felder zählen nicht.</li>
+    <li><b>Sieg:</b> 2 fertige Linien (Reihe, Spalte, Diagonale). Eingefrorene Felder zählen nicht.</li>
     <li><b>Viereck:</b> 4 gestempelte Felder im Quadrat (2×2) = ein <b>Rubbellos</b> mit 3 zufälligen Chips. 3 gleiche Buchstaben = <b>Jackpot</b>: eine Gratis-Bombe gegen den Gegner.</li>
     <li>Wer zuerst so weit ist, hat sofort BINGO – der Gegner bekommt aber noch <b>einen letzten Zug</b>, um gleichzuziehen. Kann jemand gar nicht mehr gewinnen, ist das Match sofort vorbei.</li>
     <li>Kein Zeitlimit: Die Partie wartet. Du kannst den Gegner anstupsen – oder über den Tag verteilt spielen.</li></ul>`;
@@ -383,10 +383,6 @@
       if (oi >= 0) opL.forEach((l) => { if (!l.done && !l.dead && l.cells.includes(oi)) deny += l.miss.length === 1 ? 11 : 4 / l.miss.length; });
       const lt = letterOf(n);
       let chipV = v.me.chips.length >= 5 ? 0 : 1.2 + (cnt[lt] ? 0 : 0.8) + (lt === 'G' ? 0.4 : 0);
-      const pre = v.me.bingoLen;
-      if (chipV && pre === v.me.chips.length && L[pre] === lt) chipV += 1 + 2.5 * pre; // passt in deine B-I-N-G-O-Reihe
-      const op = v.opp.bingoLen;
-      if (op >= 3 && op === v.opp.chips.length && L[op] === lt) deny += 3 * op; // Gegner kurz vor Chip-BINGO
       const opts = [{ n, use: 'chip', val: chipV + deny }];
       if (setV >= 0) opts.push({ n, use: 'set', val: setV + deny });
       for (const o of opts) if (!best || o.val > best.val) best = o;
@@ -479,20 +475,20 @@
     if (el.dataset.sig !== sig) { el.innerHTML = h; el.dataset.sig = sig; }
   }
 
-  /** 5 Plätze mit B-I-N-G-O als Platzhalter; Chips, die in Reihenfolge passen, leuchten. */
+  /** 5 Chip-Plätze (immer sichtbar). */
   function renderChipRow(el, side) {
     if (!el) return;
-    const sig = side.chips.join('') + '|' + side.bingoLen;
+    const sig = side.chips.join('') + '|';
     if (el.dataset.sig === sig) return;
     const prev = (el.dataset.sig || '').split('|')[0].length;
     el.dataset.sig = sig;
     let h = '';
     for (let i = 0; i < 5; i++) {
       const c = side.chips[i];
-      if (c) h += `<span class="chip ${i < side.bingoLen ? 'seq' : ''} ${i >= prev ? 'new' : ''}" data-l="${c}" title="${i < side.bingoLen ? 'passt in die B-I-N-G-O-Reihe' : 'Chip ' + c}">${c}</span>`;
-      else h += `<span class="chip empty" data-ph="${L[i]}">${L[i]}</span>`;
+      if (c) h += `<span class="chip ${i >= prev ? 'new' : ''}" data-l="${c}" title="Chip ${c}">${c}</span>`;
+      else h += '<span class="chip empty"></span>';
     }
-    el.innerHTML = h + `<span class="bl ${side.bingoLen >= 3 ? 'hot' : ''}">${side.bingoLen}/5</span>`;
+    el.innerHTML = h + `<span class="bl">${side.chips.length}/5</span>`;
   }
 
   function renderStatus(v, opName) {
@@ -508,7 +504,7 @@
       if (!v.myAction) { mine = true; txt = 'Wähle verdeckt eine Aktion – oder passe.'; }
       else { txt = `<span class="dots">Warte auf ${esc(opName)}s Aktion</span>`; nudge = !v.tutorial; }
     } else if (v.phase === 'final') {
-      const why = v.final.reason === 'bingo' ? 'Chip-BINGO' : '2 Linien';
+      const why = '2 Linien';
       if (v.final.turn === 'me') { mine = true; txt = v.final.stage === 'pick' && v.market.length ? `Letzter Zug! ${esc(opName)} hat ${why}. Nimm eine Kugel – oder überspringe.` : 'Letzter Zug: Joker oder Tausch spielen – oder beenden.'; }
       else { txt = `<span class="dots">${why}! ${esc(opName)} hat noch einen letzten Zug</span>`; nudge = !v.tutorial; }
     } else if (v.phase === 'over') txt = 'Match vorbei.';
@@ -645,7 +641,7 @@
       html = `<div class="pickbar"><span class="what">Letzter Zug: Tippe eine Kugel oben an.</span><button class="btn light" data-act="finalskip">Überspringen</button></div>`;
     } else {
       sig = 'chips' + S.autoSet + S.tips;
-      html = `<div class="mychips"><b>CHIP-BINGO</b><span class="small">Chips in der Reihenfolge B-I-N-G-O = Sieg</span></div>
+      html = `<div class="mychips"><b>CHIPS</b><span class="small">Bezahlen Aktionen · Viereck = Rubbellos</span></div>
         <div class="toggles"><button class="tgl ${S.autoSet ? 'on' : ''}" data-act="autoset" aria-pressed="${S.autoSet}"><i></i>Auto-Setzen</button>
         <button class="tgl ${S.tips ? 'on' : ''}" data-act="tips" aria-pressed="${S.tips}"><i></i>Tipps</button></div>`;
     }
@@ -747,9 +743,9 @@
       el.className = 'over ' + (kind === 'lose' ? 'lose' : '');
       const word = kind === 'win' ? 'BINGO!' : kind === 'lose' ? 'AUTSCH' : 'PATT!';
       const loser = kind === 'win' ? opName : 'Du';
-      const how = { lines: ' – 2 Linien!', bingo: ' – Chip-BINGO!', both: kind === 'draw' ? ' Beide haben BINGO, gleich viele Linien.' : ' Beide hatten BINGO – mehr Linien entscheiden.',
-        blocked: ` ${loser === 'Du' ? 'Du kommst' : loser + ' kommt'} nicht mehr weiter (keine 2 Linien, kein Chip-BINGO möglich).`,
-        stuck: ' Niemand kommt mehr weiter – entschieden nach Linien und Chip-Reihe.', sack: ' Sack leer – entschieden nach Linien und Chip-Reihe.', draw: '' }[r.how] || '';
+      const how = { lines: ' – 2 Linien!', both: kind === 'draw' ? ' Beide haben BINGO, gleich viele Linien.' : ' Beide hatten BINGO – mehr Linien entscheiden.',
+        blocked: ` ${loser === 'Du' ? 'Du kommst' : loser + ' kommt'} nicht mehr weiter (keine 2 Linien mehr möglich).`,
+        stuck: ' Niemand kommt mehr weiter – entschieden nach Linien und Chips.', sack: ' Sack leer – entschieden nach Linien und Chips.', draw: '' }[r.how] || '';
       el.innerHTML = `<div class="word" aria-hidden="true">${[...word].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</div>
         <section class="panel" role="dialog" aria-label="Match vorbei">
           <p class="res">${kind === 'win' ? 'Du gewinnst!' : kind === 'lose' ? opName + ' gewinnt.' : 'Unentschieden.'}${how}</p>
@@ -843,7 +839,7 @@
         else oppScratch(opName, e);
         break;
       case 'final_turn': {
-        const why = e.reason === 'bingo' ? 'CHIP-BINGO' : '2 LINIEN';
+        const why = '2 LINIEN';
         Snd.play(e.who === 'me' ? 'line' : 'snatch');
         if (e.who === 'me') banner(`${why}!<small>${opName} hat noch einen letzten Zug</small>`, 'teal', 2200);
         else banner(`LETZTER ZUG!<small>${opName} hat ${why} – zieh gleich!</small>`, '', 2400);
@@ -956,7 +952,7 @@
     { target: '.theirs', t: () => `Aufgedeckt! Das Eis sitzt: die ${S.view.tut.d} zählt bei ${opName()} gerade für keine Linie. Wer sich schützen will, spielt <b>Bunker</b> (Chip ${kw('B')}).`, wait: 'next', skip: (v) => v.phase === 'over' || !Object.keys(v.opp.frozen).length },
     { target: '#market', t: () => `Neue Runde, neue Kugeln! Wer <b>weniger Linien</b> hat, darf zuerst – sonst wird abgewechselt. Diesmal beginnt ${opName()}.`, wait: (v) => v.turn === 'me' || v.phase !== 'draft', allowBot: true, skip: (v) => v.phase !== 'draft' || v.turn === 'me' },
     { target: '#market', t: () => `Siehst du das Schild ${kw('TIPP')}? Das ist mein Vorschlag für die beste Kugel. Unten kannst du <b>Tipps</b> und <b>Auto-Setzen</b> ein- und ausschalten.`, wait: 'next', skip: (v) => v.phase !== 'draft' || v.turn !== 'me' },
-    { target: '#cr-me', t: () => `Zweiter Weg zum Sieg: <b>Chip-BINGO</b>! Sammle Chips in der Reihenfolge ${kw('B')} ${kw('I')} ${kw('N')} ${kw('G')} ${kw('O')}. Deine Chips siehst du immer hier – passende leuchten. Aber Vorsicht: ${opName()} kann dir die Buchstaben wegschnappen.`, wait: 'next' },
+    { target: '#cr-me', t: () => `Hier siehst du immer deine <b>Chips</b> (max. 5). Und ein Geheimtipp: Bilden 4 gestempelte Felder ein <b>Viereck</b>, gibt's ein Rubbellos mit 3 Gratis-Chips!`, wait: 'next' },
     { target: '.hdr-btns', t: () => `Oben findest du den <b>Kugelsack</b> (welche Zahl ist noch im Spiel?), die <b>Regeln</b> und den Ton. Jetzt spielst du frei weiter – ich melde mich, wenn's spannend wird. Viel Glück! 🍀`, wait: 'next', mood: 'wave' },
   ];
   const v0 = () => S.view;
@@ -971,12 +967,10 @@
         : `<b>Unentschieden!</b> Der Sack ist leer und ihr liegt gleichauf. Nochmal gegen ${opName()} – oder gleich ein echtes Duell?`;
       return h('over' + v.matchNo, txt, w === 'opp' ? 'worried' : 'wave');
     }
-    if (v.phase === 'final' && v.final.turn === 'me') return h('final' + v.matchNo, `<b>Letzter Zug!</b> ${opName()} hat ${v.final.reason === 'bingo' ? 'Chip-BINGO' : '2 Linien'}. Du darfst noch einmal: Nimm die Kugel, die dir fehlt – oder spiel danach Joker bzw. Tausch. Sonst ist das Match vorbei.`, 'worried');
+    if (v.phase === 'final' && v.final.turn === 'me') return h('final' + v.matchNo, `<b>Letzter Zug!</b> ${opName()} hat 2 Linien. Du darfst noch einmal: Nimm die Kugel, die dir fehlt – oder spiel danach Joker bzw. Tausch. Sonst ist das Match vorbei.`, 'worried');
     if (v.phase === 'final') return null;
     if (v.me.bombs > 0) return h('freebomb', `<b>Jackpot!</b> Du hast eine <b>Gratis-Bombe</b>. In der Aktionsphase kannst du die Bombe ohne Chips zünden.`, 'wave');
     if (v.me.tickets > 0) return h('ticket', `<b>Viereck!</b> Vier gestempelte Felder im Quadrat bringen ein <b>Rubbellos</b>. Tippe oben auf das Los und rubbel 3 zufällige Chips frei!`, 'wave');
-    if (v.opp.bingoLen >= 3 && v.opp.bingoLen === v.opp.chips.length) return h('oppChips', `Achtung! ${opName()} hat schon ${kw(v.opp.chips.join('-'))} in der Chip-Reihe. Ihm fehlt nur noch ${v.opp.bingoLen === 3 ? 'G und O' : 'das O'} – schnapp ihm die Kugeln mit ${kw(L[v.opp.bingoLen])} weg!`, 'worried');
-    if (v.me.bingoLen >= 2 && v.me.bingoLen === v.me.chips.length) return h('myChips', `Deine Chips ergeben schon ${kw(v.me.chips.join('-'))}! Nimm als Nächstes eine Kugel mit ${kw(L[v.me.bingoLen])} als Chip – dann kommst du dem Chip-BINGO näher.`, 'wave');
     const mine = lineState(v.me, v), his = lineState(v.opp, v);
     const hn = his.find((l) => !l.done && !l.dead && l.miss.length === 1 && v.opp.marked[l.miss[0]] === false);
     if (hn) return h('oppNear', `Achtung! ${opName()} fehlt in der ${lineName(hn.li)} nur noch die <b>${v.opp.card[hn.miss[0]]}</b>. Liegt sie aus: wegschnappen! Sonst kannst du ein Feld der Linie mit <b>Eis</b> einfrieren.`, 'worried');

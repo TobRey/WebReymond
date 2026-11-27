@@ -98,7 +98,7 @@ while ($st['matches'] < $N) {
         $r = $s['result']; $st['matches']++; $st['rounds'] += $r['rounds']; $st['maxRounds'] = max($st['maxRounds'], $r['rounds']);
         $st['how'][$r['how']] = ($st['how'][$r['how']] ?? 0) + 1;
         if ($r['how'] === 'lines' && $r['winner'] !== null && count(Game::completeLines($s, $r['winner'])) < 2) fail('Liniensieg ohne 2 Linien', $s);
-        if ($r['how'] === 'bingo' && !Game::chipBingo($s['m']['chips'][$r['winner']])) fail('Chip-BINGO-Sieg ohne BINGO', $s);
+        if ($r['how'] === 'bingo') fail('Chip-BINGO darf nicht mehr gewinnen', $s);
         if ($r['winner'] === null) $st['draws']++;
         Game::actRematch($s, 0, $now);
         if ($s['phase'] !== 'over') fail('Revanche einseitig', $s);

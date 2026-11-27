@@ -262,33 +262,43 @@ const until = (p, fn, arg, t = 20000) => p.waitForFunction(fn, arg, { timeout: t
   await pa.click('.scratch [data-act=scratchclose]');
   check('Rubbellos geschlossen, Los verbraucht', !(await pa.$('.scratch')) && !(await pa.isVisible('.ticketbtn')));
 
-  // ---- Chip-BINGO: sofortiger Sieg, Gegner bekommt einen letzten Zug ----
-  // A ist dran, hat B-I-N-G auf der Hand, und eine O-Kugel liegt aus
+  // ---- B-I-N-G-O-Chips gewinnen NICHT mehr ----
   await runUntil((a) => a.phase === 'draft' && a.turn === 'me', 60, true);
   tweak(code, '$m=&$s["m"]; $m["chips"][0]=["B","I","N","G"]; $o=null; foreach($m["bag"] as $k=>$n) if($n>=61){$o=$n; array_splice($m["bag"],$k,1); break;} $m["bag"][]=$m["market"][0]; $m["market"][0]=$o;');
   await sleep(1300);
   va = await V(pa);
-  await shot(pa, '15-chips-bing-phone');
-  check('Chip-Reihe zeigt B-I-N-G als 4/5', /4\/5/.test(await pa.textContent('#cr-me')));
   const oBall = va.market.find((n) => n >= 61);
   await pa.click(`.mball[data-n="${oBall}"]`, { force: true });
   await pa.locator('#dock [data-act=take][data-use=chip]').click({ force: true });
+  await sleep(1200);
+  va = await V(pa);
+  check('B-I-N-G-O-Chips gewinnen nicht mehr', va.me.chips.join('') === 'BINGO' && va.phase !== 'over' && va.phase !== 'final', va.me.chips.join('') + ' / ' + va.phase);
+  await shot(pa, '15-bingo-chips-kein-sieg-phone');
+
+  // ---- 2 Linien: sofortiger Sieg, Gegner bekommt einen letzten Zug ----
+  await runUntil((a) => a.phase === 'draft' && a.turn === 'me', 80, true);
+  tweak(code, '$m=&$s["m"]; for($i=0;$i<9;$i++) $m["marked"][0][$i]=true; $m["marked"][0][9]=false; $m["frozen"][0]=[]; $n=$m["cards"][0][9]; unset($m["taken"][(string)$n]); $k=array_search($n,$m["bag"],true); if($k!==false) array_splice($m["bag"],$k,1); if(array_search($n,$m["market"],true)===false){ $m["bag"][]=$m["market"][0]; $m["market"][0]=$n; }');
+  await sleep(1300);
+  va = await V(pa);
+  const winN = va.me.card[9];
+  await pa.click(`.mball[data-n="${winN}"]`, { force: true });
+  await pa.locator('#dock [data-act=take][data-use=set]').click({ force: true });
   await until(pb, () => window.__bbView().phase === 'final', null, 5000);
   await sleep(700);
   await shot(pb, '16-letzter-zug-ipad'); await shot(pa, '17-bingo-wartet-phone');
   vb = await V(pb);
-  check('Chip-BINGO sofort erkannt, Gegner hat letzten Zug', vb.phase === 'final' && vb.final.turn === 'me' && vb.final.reason === 'bingo' && /Letzter Zug/.test(await pb.textContent('#status')));
+  check('2 Linien sofort erkannt, Gegner hat letzten Zug', vb.phase === 'final' && vb.final.turn === 'me' && vb.final.reason === 'lines' && /Letzter Zug/.test(await pb.textContent('#status')));
   check('Sieger kann im letzten Zug nicht ziehen', !!(await pa.evaluate(async ([c, n]) => { const t = localStorage.getItem('bb:t:' + c); return (await (await fetch('api.php?a=pick', { method: 'POST', body: JSON.stringify({ code: c, token: t, n, use: 'chip' }) })).json()).actionError; }, [code, (await V(pa)).market[0] || 1])));
-  await pb.click('[data-act=finalskip]');
+  if (vb.final.stage === 'pick') await pb.click('[data-act=finalskip]');
   await pb.waitForSelector('#actsheet.open [data-act=pass]');
   await shot(pb, '18-letzter-zug-aktion-ipad');
   check('Letzter Zug bietet nur Joker und Tausch', (await pb.$$eval('#actsheet .act', (x) => x.map((b) => b.dataset.t))).join() === 'joker,tausch');
   await pb.click('#actsheet [data-act=pass]');
   await until(pa, () => window.__bbView().phase === 'over', null, 6000);
   await sleep(1500);
-  await shot(pa, '19-over-bingo-phone'); await shot(pb, '20-over-ipad');
+  await shot(pa, '19-over-phone'); await shot(pb, '20-over-ipad');
   va = await V(pa); vb = await V(pb);
-  check('Siegeranzeige sofort nach dem letzten Zug (Chip-BINGO)', va.result.winner === 'me' && va.result.how === 'bingo' && vb.result.winner === 'opp' && /Chip-BINGO/.test(await pa.textContent('.over .res')));
+  check('Siegeranzeige sofort nach dem letzten Zug (2 Linien)', va.result.winner === 'me' && va.result.how === 'lines' && vb.result.winner === 'opp' && /2 Linien/.test(await pa.textContent('.over .res')));
 
   // ---- Revanche ----
   await pa.click('[data-act=rematch]'); await sleep(1500);
