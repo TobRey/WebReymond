@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DJ Atze">
+      <defs>
+        <clipPath id="k4"><circle cx="256" cy="256" r="248.0"/></clipPath><clipPath id="m"><circle cx="318" cy="300" r="186"/></clipPath>
+      </defs>
+      <g clip-path="url(#k4)">
+        <rect x="0" y="0" width="512" height="512" fill="#ffffff"/>
+        <path d="M78 0V1760H562Q752 1760 848.0 1654.5Q944 1549 944 1346V522Q944 272 856.5 136.0Q769 0 550 0ZM432 311H493Q590 311 590 405V1313Q590 1401 566.5 1426.5Q543 1452 471 1452H432Z" transform="translate(225.02 204.00) scale(0.01932 -0.01932)" fill="#1e2126"/>
+        <path d="M468 -16Q349 -16 251.0 30.0Q153 76 95.5 166.5Q38 257 38 389V830H386V410Q386 364 404.5 336.0Q423 308 464 308Q543 308 543 405V1760H898V440Q898 300 843.0 197.5Q788 95 691.0 39.5Q594 -16 468 -16Z" transform="translate(268.53 204.00) scale(0.01932 -0.01932)" fill="#1e2126"/>
+        <path d="M30 0 200 1760H797L964 0H631L606 284H394L372 0ZM419 565H579L502 1460H486Z" transform="translate(134.12 348.00) scale(0.06818 -0.06818)" fill="#1e2126"/>
+        <path d="M229 0V1422H20V1760H790V1422H581V0Z" transform="translate(203.90 348.00) scale(0.06818 -0.06818)" fill="#1e2126"/>
+        <path d="M32 0V320L435 1436H71V1760H806V1452L396 324H789V0Z" transform="translate(261.12 348.00) scale(0.06818 -0.06818)" fill="#1e2126"/>
+        <path d="M78 0V1760H782V1420H436V1077H768V746H436V343H805V0Z" transform="translate(320.40 348.00) scale(0.06818 -0.06818)" fill="#1e2126"/>
+        <g clip-path="url(#m)">
+          <circle cx="318" cy="300" r="186" fill="#1e2126"/>
+          <path d="M78 0V1760H562Q752 1760 848.0 1654.5Q944 1549 944 1346V522Q944 272 856.5 136.0Q769 0 550 0ZM432 311H493Q590 311 590 405V1313Q590 1401 566.5 1426.5Q543 1452 471 1452H432Z" transform="translate(225.02 204.00) scale(0.01932 -0.01932)" fill="#ffffff"/>
+        <path d="M468 -16Q349 -16 251.0 30.0Q153 76 95.5 166.5Q38 257 38 389V830H386V410Q386 364 404.5 336.0Q423 308 464 308Q543 308 543 405V1760H898V440Q898 300 843.0 197.5Q788 95 691.0 39.5Q594 -16 468 -16Z" transform="translate(268.53 204.00) scale(0.01932 -0.01932)" fill="#ffffff"/>
+        <path d="M30 0 200 1760H797L964 0H631L606 284H394L372 0ZM419 565H579L502 1460H486Z" transform="translate(134.12 348.00) scale(0.06818 -0.06818)" fill="#ffffff"/>
+        <path d="M229 0V1422H20V1760H790V1422H581V0Z" transform="translate(203.90 348.00) scale(0.06818 -0.06818)" fill="#ffffff"/>
+        <path d="M32 0V320L435 1436H71V1760H806V1452L396 324H789V0Z" transform="translate(261.12 348.00) scale(0.06818 -0.06818)" fill="#ffffff"/>
+        <path d="M78 0V1760H782V1420H436V1077H768V746H436V343H805V0Z" transform="translate(320.40 348.00) scale(0.06818 -0.06818)" fill="#ffffff"/>
+        </g>
+      </g>
+      <circle cx="256" cy="256" r="246.2" fill="none" stroke="#1e2126" stroke-width="3.5"/>
+    </svg>

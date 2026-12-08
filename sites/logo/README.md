@@ -1,39 +1,49 @@
 # Logo DJ Atze
 
-Vier runde Entwürfe, gebaut aus der Bildsprache der Website: schwarz-weiss,
-Buchstaben in der Hausschrift Anton, Rillen und Pegel wie auf den Covern und
-im Player.
+Eine Idee, fünf Fassungen: **Umkehrung**. Die Scheibe ist geteilt, der Name
+kippt an der Kante von Schwarz auf Weiss. Ausser „DJ ATZE“ steht nichts
+drin.
 
-| Entwurf | Gedanke | Stark bei |
+Schwarz, Weiss und ein Grauton: das Dunkel ist nicht reines Schwarz
+(`#1e2126`), sondern eine Spur heller. So hebt sich die Marke auch auf
+schwarzem Grund ab. Die Haarlinie am Rand hält den Kreis zusammen, wenn
+eine Hälfte dieselbe Farbe hat wie der Untergrund.
+
+| Fassung | Idee | Stark bei |
 |---|---|---|
-| **Rille** | Schallplatte mit Label und dem A | grossen Flächen, Plattenaufklebern, Merch |
-| **Siegel** | Stempel mit umlaufender Schrift | Flyer, Stempel, Rückseiten |
-| **Pegel** | die Balken aus dem Player, offener Kreis | Website, Social, überall mittelgross |
-| **Scheibe** | derselbe Pegel als volle Scheibe | Browser-Reiter, Profilbild, App-Symbol |
+| **Schnitt** | senkrechter Schnitt, die Buchstaben kippen in der Mitte | Hauptmarke, Plakat, Merch |
+| **Kante** | waagrechte Kante, DJ oben im dunklen Streifen | überall – am besten lesbar |
+| **Diagonale** | schräger Schnitt, Platte im Licht | Social, Cover, bewegte Formate |
+| **Mond** | zweite Scheibe darüber, in der Deckung kehrt sich alles um | Stempel, Sticker |
+| **Kleinform** | derselbe Schnitt, nur das A | Browser-Reiter, Profilbild, Stickerei |
+
+Unter etwa 40 Pixel trägt kein Name mehr – dort kommt die **Kleinform** zum
+Zug. Das ist kein Mangel, sondern der übliche Aufbau: grosse Marke mit
+Namen, kleine Marke ohne.
 
 ## Dateien
 
-Pro Entwurf:
+Pro Fassung:
 
-- `name.svg` – weisse Marke, Vektor, beliebig skalierbar (Druck, Stickerei)
-- `name-invertiert.svg` – schwarze Marke für helle Flächen
-- `name-schwarz.png` – auf Schwarz, 1120 px
-- `name-weiss.png` – schwarz auf Weiss, 1120 px
-- `name-freigestellt.png` – weisse Marke ohne Hintergrund, 1024 px
+- `name.svg` – helle Marke, Vektor, beliebig skalierbar
+- `name-invertiert.svg` – für helle Flächen
+- `name-schwarz.png` – auf Schwarz, 1040 px
+- `name-weiss.png` – auf Weiss, 1040 px
+- `name-freigestellt.png` – ohne Hintergrund, 1040 px
 
-`uebersicht.png` zeigt alle vier nebeneinander, jeweils gross und in 64, 32
-und 18 Pixel – so sieht man sofort, was klein noch trägt.
+`uebersicht.png` zeigt alle fünf auf Schwarz und auf Weiss, jeweils gross
+und in 48, 28 und 16 Pixel.
 
 ## Die Buchstaben
 
-Die Schrift steckt als Pfad in den Dateien, nicht als Text. Die Logos sehen
-also überall gleich aus, auch ohne installierte Schrift. Grundlage ist Anton
+Die Schrift steckt als Pfad in den Dateien, nicht als Text: die Marke sieht
+überall gleich aus, auch ohne installierte Schrift. Grundlage ist Anton
 (SIL Open Font License), dieselbe Schrift wie auf der Website.
 
-## Wenn ein Entwurf gewählt ist
+## Wenn eine Fassung gewählt ist
 
-Dann kommt er an diese Stellen:
+Dann kommt sie an diese Stellen im Website-Paket:
 
-- `assets/img/favicon.svg` im Website-Paket (Reiter im Browser)
+- `assets/img/favicon.svg` – Reiter im Browser (dort die Kleinform)
 - Kopfzeile neben dem Namen, statt des kleinen Punktes
 - Ladevorhang beim Seitenstart

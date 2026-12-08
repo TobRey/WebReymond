@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DJ Atze">
+      <defs>
+        <clipPath id="k5"><circle cx="256" cy="256" r="248.0"/></clipPath><clipPath id="l5"><rect x="0" y="0" width="256" height="512"/></clipPath><clipPath id="r5"><rect x="256" y="0" width="256" height="512"/></clipPath>
+      </defs>
+      <g clip-path="url(#k5)">
+        <rect x="0" y="0" width="256" height="512" fill="#1e2126"/>
+        <rect x="256" y="0" width="256" height="512" fill="#ffffff"/>
+        <g clip-path="url(#l5)"><path d="M30 0 200 1760H797L964 0H631L606 284H394L372 0ZM419 565H579L502 1460H486Z" transform="translate(190.49 372.00) scale(0.13182 -0.13182)" fill="#ffffff"/></g>
+        <g clip-path="url(#r5)"><path d="M30 0 200 1760H797L964 0H631L606 284H394L372 0ZM419 565H579L502 1460H486Z" transform="translate(190.49 372.00) scale(0.13182 -0.13182)" fill="#1e2126"/></g>
+      </g>
+      <circle cx="256" cy="256" r="246.2" fill="none" stroke="#1e2126" stroke-width="3.5"/>
+    </svg>
