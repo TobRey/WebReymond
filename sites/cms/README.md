@@ -21,7 +21,7 @@ Dann im Browser:
 | Adresse | Was |
 |---|---|
 | `http://localhost:8000/` | die Website |
-| `http://localhost:8000/live` | Live-Seite mit Chat |
+| `http://localhost:8000/regie` | Live steuern |
 | `http://localhost:8000/login` | Anmeldung |
 | `http://localhost:8000/editor` | Baukasten |
 | `http://localhost:8000/dashboard` | Einstellungen |
@@ -86,7 +86,7 @@ Es gibt genau die Elemente, die auf dieser Website vorkommen – nichts
 | Musikplayer | Cover, grosser Titel, Balkenanzeige, Bedienung |
 | Titelliste | alle Titel als anklickbare Liste |
 | Kontakt mit Formular | direkte Wege und Anfrageformular |
-| Live | Bild vom Pult auf der Startseite, Knopf zur Live-Seite |
+| Live | Bildschirm mit dem Stream. Erscheint nur, wenn gesendet wird. |
 | Schlussaufruf | grosse Zeile mit Knopf |
 
 ---
@@ -101,8 +101,7 @@ Zahnrad in der Leiste oder `/dashboard`:
 - **Seiten** – Seiten anlegen, umbenennen, löschen
 - **Darstellung** – Wellen im Hintergrund, Filmkorn, eigener Mauszeiger,
   Ladevorhang, Vignette
-- **Live** – Chat an oder aus, eigener STUN-Server, Feld für einen
-  externen Streamingdienst (bleibt leer, solange du direkt sendest)
+- **Regie** – eigene Seite: senden, Overlay, Takt (siehe unten)
 - **Anfragen** – alle eingegangenen Booking-Anfragen (auch wenn eine Mail
   einmal nicht durchkommt)
 - **Dateien** – alles Hochgeladene auf einen Blick
@@ -125,6 +124,10 @@ Die Seite lebt auf drei Ebenen:
   Audiodatei läuft ein Vorführtakt mit 124 Schlägen pro Minute – man sieht
   also sofort, wie es später wirkt.
 
+Läuft eine **Übertragung**, gibt die Schlagzahl aus der Regie den Takt vor –
+der Ton im YouTube-Player lässt sich nicht messen, also wird gezählt statt
+gehört.
+
 **Die Seite passt sich dem Gerät an.** Sie misst ihre eigene Bildrate und
 nimmt zurück, wenn es eng wird: erst fallen die Wellen weg und die Tiefe
 wird flach, dann bleibt nur noch der Takt. Auf schwachen Geräten startet
@@ -141,82 +144,91 @@ ruhige Seite: keine Wellen, keine Tiefe, kein Takt.
 
 ## Live senden
 
-Die Website kann selbst senden – ohne Twitch, ohne YouTube, ohne fremden
-Dienst. Bild und Ton gehen direkt von deinem Rechner zu den Zuschauern
-(WebRTC), der Server vermittelt nur den Händedruck.
+Gesendet wird über YouTube, angezeigt wird es auf der eigenen Seite. Das
+Bild geht von rekordbox oder OBS zu YouTube, die Website bindet den Player
+ein und legt das eigene Overlay darüber. Kein Chat, keine Anmeldung – wer
+vorbeikommt, schaut einfach zu.
 
-### So gehst du auf Sendung
+**Der Bildschirm ist normalerweise nicht da.** Er steht erst auf der
+Startseite, wenn in der Regie gesendet wird, und verschwindet danach
+wieder. Niemand sieht ein totes Fenster.
 
-1. Einloggen, dann **`/live`** aufrufen. Unter dem Bild erscheint dein Pult
-   – es sieht nur, wer angemeldet ist. Bist du nicht angemeldet, steht unter
-   der Bühne ein kleiner Link **„Pult öffnen“**, der dich nach der Anmeldung
-   direkt hierher zurückbringt.
-2. **Bild** wählen: *Kamera* oder *Bildschirm oder Fenster*.
-3. **Ton** wählen. Für den DDJ-FLX4: das Pult als USB-Audiogerät am Rechner
-   anschliessen, am Controller „USB-Audio“ auf Master stellen – dann steht er
-   in der Liste und wird automatisch vorgeschlagen. Der Ton geht als Stereo
-   mit 256 kbit/s raus; Echounterdrückung, Rauschfilter und Pegelautomatik
-   sind abgeschaltet, sonst klingt Musik wie ein Telefonat.
-4. **Titel** eintragen („Nachtschicht – Peak Time“), **Übertragung starten**.
-5. Fertig. Auf der Startseite steht sofort „Live“, das Bild läuft dort mit –
-   ohne Chat. Chat, Overlay und alles Weitere gibt es auf `/live`.
+### Einmal einrichten
 
-### Wenn rekordbox den Controller belegt
+1. Anmelden, dann **`/regie`** aufrufen.
+2. Unter *Woher kommt das Bild* die **Kanal-Kennung** eintragen
+   (`UC…`, oder die ganze Kanal-Adresse – der Rest wird herausgelöst).
+   Damit zeigt die Website immer die Übertragung, die gerade auf dem Kanal
+   läuft: einmal eintragen, nie wieder anfassen.
+   Wer lieber je Sendung eine feste Adresse einträgt, stellt *Art* auf
+   **Einzelnes Video** und fügt den Link ein.
+3. **Speichern.**
 
-Unter Windows beansprucht rekordbox den DDJ-FLX4 oft exklusiv (ASIO) – dann
-taucht er im Browser gar nicht auf oder bleibt stumm. Der Weg drumherum:
+### Jeder Abend
 
-1. Bei **Bild** *Bildschirm oder Fenster* wählen.
-2. **Übertragung starten** – im Fenster, das der Browser öffnet, den ganzen
-   Bildschirm oder das rekordbox-Fenster wählen und unten **„Systemaudio
-   teilen“ ankreuzen**. Ohne dieses Häkchen kommt kein Ton mit; die Seite
-   sagt es dir dann auch.
-3. Bei **Ton** *Ton vom Bildschirm (Systemton)* wählen.
+1. In rekordbox oder OBS die Übertragung zu YouTube starten.
+2. In der Regie **Titel** eintragen, die **Schlagzahl** setzen und
+   **Senden starten** drücken.
+3. Fertig – der Bildschirm steht auf der Startseite. Zum Schluss
+   **Senden beenden**, dann ist er wieder weg.
 
-Damit sehen die Zuschauer deine Decks und hören, was aus den Boxen kommt.
-Beendest du die Freigabe unten in der Browserleiste, hört die Übertragung
-von selbst auf – kein eingefrorenes Bild.
+Das Umlegen des Schalters startet die Übertragung bei YouTube *nicht*.
+Es sagt der Website nur, dass es etwas zu sehen gibt.
 
-Die Kombination geht auch gemischt: Bild vom Bildschirm, Ton vom Controller.
+### Takt
 
-**Das Fenster muss offen bleiben.** Es sendet aus diesem Tab. Zuklappen
-beendet die Sendung.
+Der Ton steckt im YouTube-Player, und in einen fremden Rahmen kann kein
+Programm hineinhören. Die Seite bewegt sich deshalb nicht nach dem
+gemessenen Ton, sondern nach der Schlagzahl aus der Regie – eintippen oder
+im Takt auf **Takt klopfen** drücken. In rekordbox steht die Zahl oben am
+Deck. Damit atmen Abschnitte, Kanten und der Bildschirm im Takt, genau wie
+beim eigenen Player.
 
 ### Overlay
 
-Direkt am Pult, während die Sendung läuft – jede Änderung ist beim
-Zuschauer in zwei Sekunden da:
+Drei Vorlagen, alle vollständig bearbeitbar und speicherbar:
 
-- Name und „läuft gerade“-Zeile
-- Laufschrift unten
-- Ecke (vier Positionen) und Grösse
-- Logo ein- oder ausblenden
-- Overlay ganz abschalten
+| Vorlage | Aussehen |
+|---|---|
+| Leiste | nur Schrift mit einem Strich davor |
+| Karte | abgesetzter Block mit Zeichen |
+| Balken | breiter Streifen über die ganze Breite |
 
-### Chat
+Dazu: Name, „jetzt läuft“, Laufband unten, Ecke, Grösse, Zeichen an oder
+aus. Die Vorschau links zeigt sofort, was dabei herauskommt; gespeichert
+wird auf Knopfdruck. **Vorlagen zurücksetzen** holt den Auslieferungsstand
+zurück.
 
-Auf `/live` neben dem Bild. Name eintragen, schreiben. Deine eigenen
-Beiträge sind als **DJ** markiert, solange du angemeldet bist. Am Pult
-kannst du den Chat leeren; im Dashboard ganz abschalten.
+Auf der Website liegt das Overlay über dem Player. Wer direkt auf YouTube
+zuschaut, sieht es so nicht – dafür muss es mitgesendet werden: in OBS eine
+**Browser-Quelle** anlegen mit der Adresse `deine-domain.ch/overlay`,
+Breite 1920, Höhe 1080. Der Hintergrund ist durchsichtig, und Änderungen
+aus der Regie sind nach zwei Sekunden im Bild.
+
+### Reaktionen
+
+Statt Chat: sechs Knöpfe. Wer tippt, schickt ein Emoji – und es steigt bei
+**allen** über den Bildschirm, nicht nur beim Absender. Keine Namen, keine
+Anmeldung, nichts zu moderieren. Gegen Dauerfeuer gibt es eine Bremse:
+höchstens alle 0,4 Sekunden und 40 Reaktionen pro Minute und Gerät. Die
+Regie zählt mit.
+
+Wer keine Reaktionen will, schaltet sie im Baukasten am Live-Abschnitt ab.
 
 ### Was du wissen musst
 
-- **HTTPS ist Pflicht.** Ohne gültiges Zertifikat gibt der Browser Kamera
-  und Mikrofon nicht frei. Also zuerst Schritt 6 der Installation.
-- **Dein Upload trägt alle Zuschauer.** Jeder Zuschauer kostet rund
-  1–2 Mbit/s nach oben. Bei 10 Mbit/s Upload sind etwa fünf gleichzeitige
-  Zuschauer realistisch, mehr ruckelt. Das System nimmt deshalb höchstens
-  20 Verbindungen an.
-- **Ein paar Netze brauchen mehr.** Hinter strengen Firmen- oder
-  Mobilfunk-Netzen kommt die direkte Verbindung manchmal nicht zustande.
-  Für diesen Fall gibt es im Dashboard das Feld für einen eigenen
-  STUN/TURN-Server. Voreingestellt ist der offene STUN-Server von Google,
-  das reicht für normale Heimanschlüsse.
-- **Für später:** im Dashboard unter *Live* lässt sich ein externer Dienst
-  hinterlegen (Twitch, YouTube, eigener HLS-Link). Du musst jetzt nichts
-  einrichten – sobald mehr Leute zuschauen, Modus umstellen, Adresse
-  eintragen, fertig. Die Seite zeigt dann den fremden Player statt der
-  Direktverbindung.
+- **HTTPS ist Pflicht**, sonst warnt der Browser und YouTube bettet nicht
+  sauber ein. Die mitgelieferte `.htaccess` leitet darum alles auf https um.
+  Falls das Zertifikat noch nicht fertig ist: die drei Zeilen unter
+  *Immer https* mit einer Raute stilllegen, sonst ist die Seite nicht
+  erreichbar.
+- **YouTube trägt die Zuschauer**, nicht dein Webhosting. Egal ob drei oder
+  dreitausend zuschauen – deine Leitung sendet genau einmal, zu YouTube.
+- **Die Verzögerung kommt von YouTube.** Je nach Einstellung dort sind das
+  5 bis 30 Sekunden. Für Reaktionen reicht das; wer es knapper will, stellt
+  die Übertragung bei YouTube auf *geringe Latenz*.
+- Der Schalter in der Regie und der Zustand bei YouTube sind zwei Dinge.
+  Vergisst man das Beenden, zeigt die Website ein Standbild des Players.
 
 ---
 
@@ -302,11 +314,12 @@ Zeigt `/musik` einen 404-Fehler, ist `mod_rewrite` nicht aktiv. Zwei Wege:
 Beispiel `public_html/neu`: in `.htaccess` die Zeile
 `RewriteBase /neu` eintragen. Alles andere findet sich von selbst.
 
-**Aber: die Website gehört eigentlich direkt in `public_html`.** Liegt sie
-in einem Ordner, steht sie unter `deine-domain.ch/ordner/` – und jede
-Unterseite bekommt den Ordner davor. Besonders verwirrend wird es, wenn der
-Ordner `live` heisst: dann ist `deine-domain.ch/live` die *Startseite* und
-die Liveseite liegt unter `deine-domain.ch/live/live`.
+**Besser ist direkt `public_html`.** Liegt die Website in einem Ordner,
+steht sie unter `deine-domain.ch/ordner/`, und jede Unterseite bekommt den
+Ordner davor. Und Vorsicht: **ein echter Ordner gewinnt immer gegen eine
+Seite.** Heisst ein Ordner `regie`, `musik` oder `kontakt`, ist die
+gleichnamige Seite nicht mehr erreichbar – im besten Fall mit 403, im
+schlechtesten mit einem 500er.
 
 Falsch entpackt? Im cPanel-Dateimanager den Ordner öffnen, **alles
 markieren** (auch die versteckten Dateien, siehe Schritt 4), **Move** nach
@@ -361,9 +374,10 @@ cms/
 │   ├── api.php            Schnittstellen des Baukastens
 │   ├── contact.php        Anfragen entgegennehmen
 │   ├── upload.php         Dateien annehmen und prüfen
-│   ├── live.php           Sendung, Vermittlung, Overlay, Chat
 │   ├── defaults.php       Startinhalte
-│   └── views/             login.php, editor.php, dashboard.php, live.php
+│   ├── live.php           Live: Zustand, Overlays, Reaktionen
+│   └── views/             login.php, editor.php, dashboard.php,
+│                           regie.php, overlay.php
 ├── assets/
 │   ├── css/style.css      die Website
 │   ├── css/editor.css     Anmeldung, Baukasten, Dashboard
@@ -374,11 +388,13 @@ cms/
 │   ├── js/canvas.js       im Rahmen: auswählen, ziehen, tippen
 │   ├── js/editor.js       Werkzeugleiste, Modell, Speichern
 │   ├── js/dashboard.js    Einstellungen
-│   ├── js/live.js         Senden und Empfangen
+│   ├── js/live.js         Bildschirm, Reaktionen, Takt
+│   ├── js/regie.js        die Live-Steuerung
+│   ├── js/overlay.js      das Overlay für OBS
 │   ├── fonts/             Anton und Space Grotesk (lokal)
 │   └── img/               Platzhalter, Cover, Favicon
 ├── data/                  site.json, users.json (entstehen beim ersten Start)
-│                          live.json, chat.json, signal/ für die Sendung
+│                          live.json, reaktionen.json für die Übertragung
 └── uploads/               hochgeladene Bilder und Musik
 ```
 

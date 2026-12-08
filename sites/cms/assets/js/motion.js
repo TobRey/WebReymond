@@ -182,6 +182,13 @@
   function readPulse() {
     var live = window.RC_PULSE;
 
+    // Läuft kein eigener Titel, darf der Livestream den Takt vorgeben.
+    // Dessen Ton steckt in einem fremden Rahmen und lässt sich nicht
+    // messen – er wird nach Schlagzahl gezählt (siehe live.js).
+    if ((!live || !live.playing) && window.RC_LIVE_PULSE && window.RC_LIVE_PULSE.playing) {
+      live = window.RC_LIVE_PULSE;
+    }
+
     if (!live || !live.playing) {
       // Sanft auslaufen lassen, statt abrupt stehen zu bleiben.
       pulse.playing = false;

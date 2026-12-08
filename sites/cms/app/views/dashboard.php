@@ -36,6 +36,7 @@ $rc_uploads  = rc_uploads_list();
 
 	<div class="rc-bar__group">
 		<a class="rc-btn" href="<?php echo e( rc_url( 'editor' ) ); ?>">&larr; Baukasten</a>
+		<a class="rc-btn" href="<?php echo e( rc_url( 'regie' ) ); ?>">Regie</a>
 		<a class="rc-btn" href="<?php echo e( rc_url( '' ) ); ?>" target="_blank" rel="noopener">Website ansehen</a>
 		<a class="rc-btn" href="<?php echo e( rc_url( 'logout' ) ); ?>">Abmelden</a>
 	</div>
@@ -49,7 +50,6 @@ $rc_uploads  = rc_uploads_list();
 		<button class="is-active" type="button" data-panel="website">Website</button>
 		<button type="button" data-panel="musik">Musik</button>
 		<button type="button" data-panel="seiten">Seiten</button>
-		<button type="button" data-panel="live">Live</button>
 		<button type="button" data-panel="darstellung">Darstellung</button>
 		<button type="button" data-panel="anfragen">Anfragen<?php echo $rc_requests ? ' (' . count( $rc_requests ) . ')' : ''; ?></button>
 		<button type="button" data-panel="dateien">Dateien</button>
@@ -173,75 +173,6 @@ $rc_uploads  = rc_uploads_list();
 				</div>
 				<button class="rc-btn rc-btn--primary" type="button" id="rc-page-add">Anlegen</button>
 			</div>
-		</div>
-	</section>
-
-	<!-- ================= Live ================= -->
-	<section class="rc-tab-panel" data-panel="live" hidden>
-		<div class="rc-card">
-			<h2>Übertragung</h2>
-			<p class="rc-card__hint">
-				Standardmässig läuft der Stream direkt von deinem Laptop zu den Zuschauern –
-				ohne fremden Dienst. Gestartet wird er auf der <a href="<?php echo e( rc_url( 'live' ) ); ?>">Liveseite</a>.
-			</p>
-
-			<div class="rc-grid">
-				<div class="rc-field">
-					<label class="rc-switch">
-						<span class="rc-label" style="margin:0">Chat einschalten</span>
-						<input type="checkbox" data-live="chat"<?php echo rc_setting( 'live.chat', true ) ? ' checked' : ''; ?> />
-						<span class="rc-switch__track"></span>
-					</label>
-				</div>
-
-				<div class="rc-field">
-					<label for="l-stun">Vermittlungsserver (STUN)</label>
-					<input type="text" id="l-stun" data-live="stun"
-						value="<?php echo e( rc_setting( 'live.stun', 'stun:stun.l.google.com:19302' ) ); ?>" />
-					<span class="rc-hint">Hilft beim Verbindungsaufbau. Leer lassen funktioniert nur im eigenen Netz.</span>
-				</div>
-			</div>
-		</div>
-
-		<div class="rc-card">
-			<h2>Externer Dienst</h2>
-			<p class="rc-card__hint">
-				Für später, wenn mehr Publikum kommt: hier eine Adresse eintragen, dann zeigt die
-				Liveseite diesen Stream statt der Direktverbindung. Jetzt ist nichts einzurichten –
-				leer lassen genügt.
-			</p>
-
-			<div class="rc-grid">
-				<div class="rc-field">
-					<label for="l-mode">Quelle</label>
-					<select id="l-mode" data-live-ext="mode">
-						<?php
-						$rc_mode = (string) rc_setting( 'live.external.mode', 'kein' );
-
-						foreach ( array(
-							'kein'       => 'Direkt vom Laptop (Standard)',
-							'hls'        => 'HLS-Adresse (.m3u8)',
-							'einbettung' => 'Einbettung (iframe-Adresse)',
-						) as $rc_key => $rc_label ) :
-							?>
-							<option value="<?php echo e( $rc_key ); ?>"<?php echo $rc_mode === $rc_key ? ' selected' : ''; ?>>
-								<?php echo e( $rc_label ); ?>
-							</option>
-						<?php endforeach; ?>
-					</select>
-				</div>
-
-				<div class="rc-field">
-					<label for="l-url">Adresse</label>
-					<input type="text" id="l-url" data-live-ext="url"
-						value="<?php echo e( rc_setting( 'live.external.url', '' ) ); ?>"
-						placeholder="https://…/stream.m3u8" />
-				</div>
-			</div>
-
-			<button class="rc-btn rc-btn--primary" type="button" id="rc-save-live" style="margin-top:1.2rem">
-				Live-Einstellungen speichern
-			</button>
 		</div>
 	</section>
 

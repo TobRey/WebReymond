@@ -31,7 +31,7 @@ if ( ! defined( 'RC_UPLOADS' ) ) {
 	define( 'RC_UPLOADS', RC_ROOT . '/uploads' );
 }
 
-define( 'RC_VERSION', '1.0.0' );
+define( 'RC_VERSION', '1.1.0' );
 
 /* -------------------------------------------------------------------------
  * Basisadresse ermitteln

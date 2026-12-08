@@ -83,6 +83,7 @@ $rc_types = rc_section_types();
 
 		<button class="rc-btn rc-btn--primary" type="button" id="rc-save">Speichern</button>
 
+		<a class="rc-btn" href="<?php echo e( rc_url( 'regie' ) ); ?>" title="Live steuern">Regie</a>
 		<a class="rc-btn rc-btn--icon" href="<?php echo e( rc_url( 'dashboard' ) ); ?>" title="Einstellungen" id="rc-gear">
 			<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.6l1.4 2.6 2.9-.6.6 2.9 2.6 1.4-1.5 2.6 1.5 2.6-2.6 1.4-.6 2.9-2.9-.6L12 21.4l-1.4-2.6-2.9.6-.6-2.9-2.6-1.4L6 12.5 4.5 9.9l2.6-1.4.6-2.9 2.9.6z"/></svg>
 		</a>

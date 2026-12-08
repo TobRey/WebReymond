@@ -462,59 +462,6 @@ function rc_render_contact( array $p ): string {
 }
 
 /**
- * Live-Vorschau auf der Startseite.
- *
- * Zeigt dasselbe Bild wie die Liveseite, aber ohne Chat und ohne Pult.
- * Im Baukasten wird nichts verbunden – dort steht nur ein Hinweis.
- */
-function rc_render_live( array $p ): string {
-	require_once RC_APP . '/live.php';
-
-	$link = rc_url( 'live' );
-
-	$html  = '<div class="shell"><div class="live-teaser">';
-	$html .= '<div class="live-teaser__screen">';
-
-	if ( rc_editing() ) {
-		$html .= '<div class="live-teaser__placeholder">Live-Bild<br />erscheint auf der fertigen Seite</div>';
-	} else {
-		$GLOBALS['rc_needs_live'] = true;
-
-		$html .= '<div class="live__screen" id="rc-screen">';
-		$html .= '<video id="rc-video" playsinline autoplay muted></video>';
-		$html .= '<div class="live__overlay" id="rc-overlay" hidden><div class="live__overlay-inner">';
-		$html .= '<span class="live__overlay-logo" id="rc-ov-logo" aria-hidden="true"></span>';
-		$html .= '<b class="live__overlay-name" id="rc-ov-name"></b>';
-		$html .= '<span class="live__overlay-now" id="rc-ov-now"></span>';
-		$html .= '</div></div>';
-		$html .= '<div class="live__ticker" id="rc-ticker" hidden><span></span></div>';
-		$html .= '<div class="live__status" id="rc-status"><span class="live__dot"></span><b id="rc-status-text">…</b></div>';
-		$html .= '<div class="live__meta" id="rc-meta"><span id="rc-viewers">0</span> <span class="live__meta-label">zuschauend</span>';
-		$html .= '<span class="live__time" id="rc-time"></span></div>';
-		$html .= '<div class="live__off" id="rc-off" hidden><p class="eyebrow">Offline</p>';
-		$html .= '<h2 class="display">Gerade still</h2>';
-		$html .= '<p class="live__off-text">Sobald das Pult läuft, erscheint das Bild hier von selbst.</p></div>';
-		$html .= '</div>';
-	}
-
-	$html .= '</div>';
-
-	$html .= '<div class="live-teaser__text">';
-
-	if ( rc_get( $p, 'eyebrow' ) ) {
-		$html .= '<p class="eyebrow reveal"' . rc_edit_attr( 'eyebrow' ) . '>' . e( rc_get( $p, 'eyebrow' ) ) . '</p>';
-	}
-
-	$html .= '<h2 class="display reveal"' . rc_edit_attr( 'title' ) . '>' . e( rc_get( $p, 'title' ) ) . '</h2>';
-	$html .= '<p class="reveal"' . rc_edit_attr( 'text' ) . '>' . e( rc_get( $p, 'text' ) ) . '</p>';
-	$html .= '<a class="btn btn--solid" href="' . e( $link ) . '" data-magnetic>'
-		. e( rc_get( $p, 'button', 'Zum Livestream' ) ) . '<span class="btn__arrow">&rarr;</span></a>';
-	$html .= '</div></div></div>';
-
-	return $html;
-}
-
-/**
  * Schlussaufruf.
  */
 function rc_render_cta( array $p ): string {
@@ -535,6 +482,78 @@ function rc_render_cta( array $p ): string {
 	$html .= rc_render_button( rc_get( $p, 'btn', array() ) );
 
 	return $html . '</div>';
+}
+
+/**
+ * Der Livebildschirm.
+ *
+ * Steht normalerweise nicht da: Erst wenn in der Regie gesendet wird,
+ * klappt der Abschnitt auf. Darum trägt er von Haus aus das Attribut
+ * hidden – live.js nimmt es weg, sobald der Zustand das hergibt. Im
+ * Editor ist er immer sichtbar, sonst liesse er sich nicht bearbeiten.
+ */
+function rc_render_live( array $p ): string {
+	require_once RC_APP . '/live.php';
+
+	$GLOBALS['rc_needs_live'] = true;
+
+	$state   = rc_live_state();
+	$overlay = $state['overlays'][ $state['active'] ];
+	$emojis  = rc_react_set();
+
+	// Der Rahmen aussenrum liest das gleich wieder aus.
+	$GLOBALS['rc_live_on'] = $state['live'];
+
+	$html = '<div class="shell live__shell">';
+
+	if ( rc_editing() ) {
+		$html .= '<p class="live__editor-note">Dieser Abschnitt erscheint auf der Website nur, '
+			. 'solange in der Regie gesendet wird. Hier ist er zum Bearbeiten immer sichtbar.</p>';
+	}
+
+	$html .= '<div class="live__screen" id="rc-screen">';
+	$html .= '<div class="live__frame" id="rc-frame"></div>';
+
+	// Das Overlay liegt über dem Bild und lässt sich im Betrieb ändern.
+	$html .= '<div class="live__overlay" id="rc-overlay" data-form="' . e( $overlay['form'] ) . '"'
+		. ' data-pos="' . e( $overlay['pos'] ) . '" data-size="' . e( $overlay['size'] ) . '"'
+		. ( $overlay['logo'] ? '' : ' data-nologo="1"' ) . '>';
+	$html .= '<span class="live__overlay-logo" id="rc-ov-logo" aria-hidden="true"></span>';
+	$html .= '<span class="live__overlay-text">';
+	$html .= '<b class="live__overlay-name" id="rc-ov-name">' . e( $overlay['name'] ) . '</b>';
+	$html .= '<span class="live__overlay-now" id="rc-ov-now">' . e( $overlay['now'] ) . '</span>';
+	$html .= '</span></div>';
+
+	$html .= '<div class="live__ticker" id="rc-ticker" hidden><span></span></div>';
+
+	$html .= '<div class="live__badge"><span class="live__dot"></span><b>Live</b>'
+		. '<span class="live__time" id="rc-time"></span></div>';
+
+	$html .= '<button class="live__sound" type="button" id="rc-sound">Ton einschalten</button>';
+	$html .= '<div class="live__floats" id="rc-floats" aria-hidden="true"></div>';
+	$html .= '</div>';
+
+	$html .= '<div class="live__side">';
+	$html .= '<p class="eyebrow reveal"><span' . rc_edit_attr( 'eyebrow' ) . '>' . e( rc_get( $p, 'eyebrow' ) ) . '</span></p>';
+	$html .= '<h2 class="display live__title reveal"><span' . rc_edit_attr( 'title' ) . '>' . e( rc_get( $p, 'title' ) ) . '</span></h2>';
+	$html .= '<p class="lead reveal"><span' . rc_edit_attr( 'text' ) . '>' . e( rc_get( $p, 'text' ) ) . '</span></p>';
+	$html .= '<p class="live__now" id="rc-now"></p>';
+
+	if ( rc_get( $p, 'reactions', true ) ) {
+		$html .= '<div class="live__react" id="rc-react">';
+
+		foreach ( $emojis as $i => $emoji ) {
+			$html .= '<button type="button" class="live__react-btn" data-e="' . (int) $i . '">'
+				. '<span>' . $emoji . '</span><i id="rc-react-count-' . (int) $i . '">0</i></button>';
+		}
+
+		$html .= '</div>';
+		$html .= '<p class="live__react-hint">Tippen geht so oft du willst – alle sehen es.</p>';
+	}
+
+	$html .= '</div></div>';
+
+	return $html;
 }
 
 /* =========================================================================
@@ -577,6 +596,15 @@ function rc_render_section( array $section ): string {
 
 	if ( 'marquee' === $type ) {
 		$classes .= ' rc-section--flat';
+	}
+
+	// Der Livebildschirm bleibt weg, solange nicht gesendet wird.
+	if ( 'live' === $type ) {
+		$classes .= ' live';
+
+		if ( ! rc_editing() && empty( $GLOBALS['rc_live_on'] ) ) {
+			$extra .= ' hidden';
+		}
 	}
 
 	if ( rc_get( $props, 'anchor' ) ) {

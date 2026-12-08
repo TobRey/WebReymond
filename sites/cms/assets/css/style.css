@@ -161,13 +161,6 @@ video {
   max-width: 100%;
 }
 
-/* Verstecktes bleibt versteckt. Ohne diese Zeile gewinnt jede eigene
-   display-Regel gegen das hidden-Attribut – und Hinweise stehen über
-   Inhalten, die längst laufen. */
-[hidden] {
-  display: none !important;
-}
-
 a {
   color: inherit;
   text-decoration: none;
@@ -2276,652 +2269,420 @@ html.rc-q0 .player__art {
   transform: scale(calc(1 + var(--bass) * 0.02));
 }
 
-/* ==========================================================================
+/* =========================================================================
    14. Live
-   Bühne, Overlay, Pult und Chat. Gleiche Sprache wie der Rest: schwarz,
-   weiss, Haarlinien – nur dass hier ein Bild in der Mitte läuft.
-   ========================================================================== */
+   
+   Der Bildschirm steht normalerweise nicht da. Erst wenn in der Regie
+   gesendet wird, nimmt live.js das hidden weg – darum der Übergang auf
+   .is-on und nicht einfach display:block.
+   ====================================================================== */
 
-.live {
-  padding-top: calc(var(--header-h) + clamp(1.5rem, 4vw, 3rem));
+/* Verstecktes bleibt versteckt. Ohne diese Zeile gewinnt jede eigene
+   display-Regel gegen das hidden-Attribut. */
+[hidden] {
+  display: none !important;
+}
+
+.rc-section.live {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    opacity 0.7s var(--ease),
+    transform 0.7s var(--ease);
+}
+
+.rc-section.live.is-on {
+  opacity: 1;
+  transform: none;
 }
 
 .live__shell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: clamp(1rem, 2.5vw, 2rem);
-  align-items: start;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(1.75rem, 4vw, 4rem);
+  align-items: center;
 }
 
-.live__stage {
-  display: grid;
-  gap: 1rem;
-  min-width: 0;
+@media (max-width: 900px) {
+  .live__shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-/* --- Bühne ---------------------------------------------------------- */
+.live__editor-note {
+  grid-column: 1 / -1;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px dashed var(--c-grey-1);
+  font-size: 0.78rem;
+  color: var(--text-faint);
+}
+
+/* --- Der Bildschirm ----------------------------------------------------- */
 
 .live__screen {
   position: relative;
   aspect-ratio: 16 / 9;
+  overflow: hidden;
   background: #000;
   border: 1px solid var(--border);
-  overflow: hidden;
-  isolation: isolate;
+  border-radius: 2px;
+  /* Im Takt: ein ruhiges Atmen, kein Zappeln. */
+  transform: scale(calc(1 + var(--beat, 0) * 0.008));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, calc(0.04 + var(--beat, 0) * 0.16));
+  transition: box-shadow 0.12s linear;
 }
 
-.live__screen video,
 .live__frame {
+  background: #000;
+}
+
+.live__frame,
+.live__frame iframe {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  display: block;
   border: 0;
-  background: #000;
 }
 
-/* Solange nichts läuft, atmet ein feiner Schein – nicht einfach Schwarz. */
-.live__screen::before {
+.live__frame:empty::after {
   content: '';
   position: absolute;
-  inset: -20%;
-  z-index: 0;
-  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.07), transparent 60%);
-  animation: breathe 7s var(--ease-in-out) infinite;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.035) 0 1px,
+      transparent 1px 3px
+    ),
+    #060606;
 }
 
-.live__screen.is-playing::before {
-  opacity: 0;
-}
+/* --- Kennzeichnung ------------------------------------------------------ */
 
-.live__screen > * {
-  position: relative;
-  z-index: 1;
-}
-
-/* --- Zustand oben links --------------------------------------------- */
-
-.live__status {
+.live__badge {
   position: absolute;
-  top: 0.9rem;
-  left: 0.9rem;
-  display: flex;
+  top: 0.7rem;
+  left: 0.7rem;
+  z-index: 3;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--border);
+  gap: 0.45rem;
+  padding: 0.3rem 0.7rem;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(10px);
-  font-size: 0.68rem;
-  letter-spacing: 0.22em;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .live__dot {
-  width: 7px;
-  height: 7px;
+  width: 0.42rem;
+  height: 0.42rem;
   border-radius: 50%;
-  background: var(--c-grey-1);
-}
-
-.live__screen.is-live .live__dot {
   background: #fff;
-  animation: pulse 1.4s var(--ease-in-out) infinite;
-}
-
-.live__meta {
-  position: absolute;
-  top: 0.9rem;
-  right: 0.9rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(10px);
-  font-size: 0.68rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-dim);
-}
-
-.live__meta-label {
-  color: var(--text-faint);
+  transform: scale(calc(1 + var(--beat, 0) * 0.9));
+  transition: transform 0.08s linear;
 }
 
 .live__time {
-  padding-left: 0.5rem;
-  border-left: 1px solid var(--border);
-  color: #fff;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
 }
 
-/* --- Overlay über dem Bild ------------------------------------------- */
+.live__sound {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0.75rem 1.4rem;
+  background: rgba(0, 0, 0, 0.66);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.25s, border-color 0.25s;
+}
+
+.live__sound:hover {
+  background: #fff;
+  color: #000;
+}
+
+/* --- Overlay ------------------------------------------------------------ */
 
 .live__overlay {
   position: absolute;
-  inset: 0;
-  display: grid;
-  padding: clamp(1rem, 3vw, 2.2rem);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  max-width: calc(100% - 1.4rem);
   pointer-events: none;
 }
 
-.live__overlay[data-pos='unten-links'] { place-items: end start; }
-.live__overlay[data-pos='unten-rechts'] { place-items: end end; }
-.live__overlay[data-pos='oben-links'] { place-items: start start; }
-.live__overlay[data-pos='oben-rechts'] { place-items: start end; }
-.live__overlay[data-pos='mitte'] { place-items: center; }
-
-.live__overlay-inner {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 0.2rem 0.7rem;
-  padding: 0.7rem 1.1rem;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(14px);
-  border-left: 2px solid #fff;
+.live__overlay[data-pos='oben-links'] {
+  top: 0.7rem;
+  left: 0.7rem;
 }
-
-.live__overlay[data-pos='unten-rechts'] .live__overlay-inner,
-.live__overlay[data-pos='oben-rechts'] .live__overlay-inner {
-  border-left: 0;
-  border-right: 2px solid #fff;
+.live__overlay[data-pos='oben-rechts'] {
+  top: 0.7rem;
+  right: 0.7rem;
+}
+.live__overlay[data-pos='unten-links'] {
+  bottom: 1.9rem;
+  left: 0.7rem;
+}
+.live__overlay[data-pos='unten-rechts'] {
+  bottom: 1.9rem;
+  right: 0.7rem;
 }
 
 .live__overlay-logo {
-  grid-row: 1 / 3;
-  width: 30px;
-  height: 30px;
+  position: relative;
+  flex: 0 0 auto;
+  width: 1.6em;
+  height: 1.6em;
   border-radius: 50%;
-  background: linear-gradient(90deg, #fff 50%, transparent 50%);
-  border: 2px solid #fff;
+  background: #fff;
+  overflow: hidden;
+}
+
+/* Die Umkehrung aus dem Zeichen: halb weiss, halb schwarz. */
+.live__overlay-logo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000;
+  clip-path: inset(0 0 0 50%);
+}
+
+.live__overlay[data-nologo] .live__overlay-logo {
+  display: none;
+}
+
+.live__overlay-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .live__overlay-name {
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  line-height: 1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .live__overlay-now {
-  font-size: 0.72rem;
-  letter-spacing: 0.2em;
+  font-size: 0.58em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.live__overlay[data-size='klein'] { font-size: 0.8em; }
-.live__overlay[data-size='gross'] { font-size: 1.35em; }
+.live__overlay-now:empty {
+  display: none;
+}
 
-.live__overlay[data-size='klein'] .live__overlay-name { font-size: 1.1rem; }
-.live__overlay[data-size='gross'] .live__overlay-name { font-size: 2.1rem; }
+/* Grössen */
+.live__overlay[data-size='klein'] {
+  font-size: clamp(0.72rem, 1.5vw, 1rem);
+}
+.live__overlay[data-size='mittel'] {
+  font-size: clamp(0.9rem, 2.1vw, 1.5rem);
+}
+.live__overlay[data-size='gross'] {
+  font-size: clamp(1.1rem, 3vw, 2.1rem);
+}
 
-/* Laufband am unteren Rand */
+/* Form 1: Leiste – nur Schrift, ein Strich davor. */
+.live__overlay[data-form='leiste'] {
+  padding-left: 0.7em;
+  border-left: 2px solid #fff;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+
+/* Form 2: Karte – abgesetzter Block. */
+.live__overlay[data-form='karte'] {
+  padding: 0.55em 0.9em;
+  background: rgba(0, 0, 0, 0.66);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+}
+
+/* Form 3: Balken – über die ganze Breite, unten. */
+.live__overlay[data-form='balken'] {
+  left: 0;
+  right: 0;
+  bottom: 1.9rem;
+  top: auto;
+  max-width: none;
+  padding: 0.5em clamp(0.7rem, 2vw, 1.4rem);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.1));
+  border-left: 3px solid #fff;
+}
+
+/* --- Laufband ----------------------------------------------------------- */
+
 .live__ticker {
   position: absolute;
+  z-index: 2;
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 0.4rem 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(10px);
-  border-top: 1px solid var(--border);
+  overflow: hidden;
+  padding: 0.3rem 0;
+  background: rgba(0, 0, 0, 0.72);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.live__ticker > span {
+  display: inline-block;
+  padding-left: 100%;
+  animation: live-ticker 18s linear infinite;
+}
+
+@keyframes live-ticker {
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+/* --- Reaktionen --------------------------------------------------------- */
+
+.live__floats {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
   overflow: hidden;
   pointer-events: none;
 }
 
-.live__ticker span {
-  display: inline-block;
-  padding-left: 100%;
-  white-space: nowrap;
-  font-size: 0.72rem;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  animation: ticker 18s linear infinite;
+.live__float {
+  position: absolute;
+  bottom: -2rem;
+  font-size: calc(1.6rem * var(--gross, 1));
+  line-height: 1;
+  animation: live-float var(--dauer, 3s) var(--ease) forwards;
+  will-change: transform, opacity;
 }
 
-@keyframes ticker {
-  to {
-    transform: translateX(-200%);
+@keyframes live-float {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.5);
+    opacity: 0;
+  }
+  12% {
+    transform: translate3d(0, -14%, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift, 0), -680%, 0) scale(0.9);
+    opacity: 0;
   }
 }
 
-/* --- Ton an ---------------------------------------------------------- */
-
-.live__sound {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(3px);
-  cursor: pointer;
+.live__side .live__title {
+  font-size: clamp(2rem, 4.5vw, 4.2rem);
+  margin: 0.2em 0 0.5em;
 }
 
-.live__sound span {
-  padding: 0.9rem 1.6rem;
-  border: 1px solid #fff;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  font-size: 0.74rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  transition: background-color 0.3s var(--ease), color 0.3s var(--ease);
-}
-
-.live__sound:hover span {
-  background: #fff;
-  color: #000;
-}
-
-/* --- Offline --------------------------------------------------------- */
-
-.live__off {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: 0.8rem;
-  padding: clamp(1.2rem, 5vw, 3rem);
-  background: linear-gradient(120deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.55));
-}
-
-.live__off .display {
-  font-size: clamp(2rem, 6vw, 3.6rem);
-}
-
-.live__off-text {
-  max-width: 42ch;
-  color: var(--text-dim);
-  font-size: var(--step-0);
-}
-
-/* --- Pult ------------------------------------------------------------ */
-
-.live__desk {
-  border: 1px solid var(--border);
-  background: linear-gradient(160deg, var(--c-ink-2), var(--c-black) 70%);
-}
-
-.live__desk-head {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.8rem 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.live__desk-head b {
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.live__desk-head span {
+.live__now {
+  margin: 0.9rem 0 1.5rem;
   font-size: 0.72rem;
-  color: var(--text-faint);
-}
-
-.live__desk-head .rc-x {
-  margin-left: auto;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: none;
-  color: #fff;
-  cursor: pointer;
-}
-
-.live__desk-body {
-  display: grid;
-  gap: 1rem;
-  padding: 1.1rem 1rem 1.3rem;
-}
-
-.live__row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.8rem;
-}
-
-.live__row--switches {
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-}
-
-.live__field {
-  display: grid;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.live__field--wide {
-  grid-column: 1 / -1;
-}
-
-.live__field > span {
-  font-size: 0.66rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--text-faint);
-}
-
-.live__field input,
-.live__field select {
-  width: 100%;
-  padding: 0.6rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  color: #fff;
-  font: inherit;
-  font-size: 0.86rem;
-}
-
-.live__field select option {
-  background: #0b0b0b;
-}
-
-.live__note {
-  font-size: 0.74rem;
-  line-height: 1.5;
-  color: var(--text-faint);
-  border-left: 1px solid var(--c-grey-1);
-  padding-left: 0.8rem;
-}
-
-/* Der Weg zum Pult – leise, aber auffindbar. */
-.live__hint {
-  margin-top: 1.1rem;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-
-.live__hint a {
   color: var(--text-dim);
-  border-bottom: 1px solid var(--c-grey-1);
-  padding-bottom: 0.1em;
-  transition: color 0.25s, border-color 0.25s;
 }
 
-.live__hint a:hover {
-  color: #fff;
-  border-color: #fff;
+.live__now:empty {
+  display: none;
 }
 
-.live__buttons {
+.live__react {
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
   flex-wrap: wrap;
-}
-
-.live__buttons .btn {
-  padding: 0.75rem 1.4rem;
-}
-
-/* Pegel am Pult: zeigt, dass Ton ankommt. */
-.live__pegel {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 22px;
-  margin-left: auto;
-}
-
-.live__pegel i {
-  width: 4px;
-  height: 20%;
-  background: var(--c-grey-1);
-  transform-origin: bottom;
-  transform: scaleY(calc(0.2 + var(--energy) * 2.2));
-  background: rgba(255, 255, 255, calc(0.3 + var(--beat) * 0.7));
-  transition: transform 0.08s linear;
-}
-
-.live__pegel i:nth-child(2) { transform: scaleY(calc(0.2 + var(--bass) * 2.6)); }
-.live__pegel i:nth-child(4) { transform: scaleY(calc(0.2 + var(--bass) * 1.8)); }
-
-/* Schalter im Pult */
-.rc-switch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-  cursor: pointer;
-}
-
-.rc-switch .rc-label {
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  color: var(--text-dim);
-}
-
-.rc-switch input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.rc-switch__track {
-  position: relative;
-  width: 40px;
-  height: 22px;
-  flex: 0 0 auto;
-  border: 1px solid #4a4a4a;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.09);
-  transition: background-color 0.25s ease, border-color 0.25s ease;
-}
-
-.rc-switch__track::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #cfcfcf;
-  transition: transform 0.25s var(--ease), background-color 0.25s ease;
-}
-
-.rc-switch input:checked + .rc-switch__track {
-  background: #fff;
-  border-color: #fff;
-}
-
-.rc-switch input:checked + .rc-switch__track::after {
-  transform: translateX(18px);
-  background: #000;
-}
-
-/* --- Chat ------------------------------------------------------------ */
-
-.live__chat {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  height: min(72vh, 680px);
-  border: 1px solid var(--border);
-  background: linear-gradient(160deg, var(--c-ink-2), var(--c-black) 75%);
-}
-
-.live__chat-head {
-  display: flex;
-  align-items: baseline;
-  gap: 0.7rem;
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.live__chat-head b {
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.live__chat-head span {
-  font-size: 0.68rem;
-  color: var(--text-faint);
-  margin-left: auto;
-}
-
-.live__chat-list {
-  margin: 0;
-  padding: 0.8rem 1rem;
-  list-style: none;
-  overflow-y: auto;
-  display: grid;
-  align-content: start;
-  gap: 0.6rem;
-}
-
-.live__msg {
-  display: grid;
-  gap: 0.1rem;
-  font-size: 0.86rem;
-  line-height: 1.45;
-  animation: rise-in 0.4s var(--ease) both;
-}
-
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-.live__msg b {
-  font-size: 0.66rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-  font-weight: 400;
-}
-
-.live__msg--dj b {
-  color: #fff;
-}
-
-.live__msg--dj span {
-  border-left: 2px solid #fff;
-  padding-left: 0.6rem;
-}
-
-.live__chat-form {
-  display: grid;
   gap: 0.5rem;
-  padding: 0.8rem 1rem 1rem;
-  border-top: 1px solid var(--border);
 }
 
-.live__chat-form input {
-  width: 100%;
-  padding: 0.6rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  color: #fff;
-  font: inherit;
-  font-size: 0.86rem;
-}
-
-.live__chat-send {
-  display: flex;
+.live__react-btn {
+  display: inline-flex;
+  align-items: center;
   gap: 0.4rem;
-}
-
-.live__chat-send button {
-  width: 44px;
-  flex: 0 0 auto;
+  padding: 0.5rem 0.8rem;
+  background: transparent;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #fff;
-  color: #000;
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-family: var(--font-body);
   font-size: 1rem;
   cursor: pointer;
-  transition: background-color 0.25s ease;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease);
 }
 
-.live__chat-send button:hover {
-  background: var(--c-smoke);
+.live__react-btn:hover {
+  border-color: #fff;
+  transform: translateY(-2px);
 }
 
-.live__chat-hint {
-  margin: 0;
-  font-size: 0.7rem;
-  color: var(--text-faint);
-  min-height: 1em;
-}
-
-/* --- Vorschau auf der Startseite ------------------------------------- */
-
-.live-teaser {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: clamp(1.2rem, 3vw, 2.5rem);
-  align-items: center;
-}
-
-.live-teaser__text .display {
-  font-size: var(--step-3);
-  margin: 0.8rem 0 1rem;
-}
-
-.live-teaser__text p {
-  color: var(--text-dim);
-  max-width: 44ch;
-  margin-bottom: 1.6rem;
-}
-
-.live-teaser .live__screen {
-  aspect-ratio: 16 / 9;
-}
-
-/* Im Baukasten wird nicht übertragen – dort steht nur, was hier hinkommt. */
-.live-teaser__placeholder {
-  display: grid;
-  place-content: center;
-  gap: 0.4rem;
-  text-align: center;
-  aspect-ratio: 16 / 9;
-  border: 1px dashed var(--c-grey-1);
-  color: var(--text-faint);
-  font-size: 0.8rem;
+.live__react-btn i {
+  font-style: normal;
+  font-size: 0.68rem;
   letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
 }
 
-/* --- Kleine Bildschirme ---------------------------------------------- */
+.live__react-btn.is-hit {
+  animation: live-hit 0.35s var(--ease);
+}
 
-@media (max-width: 1000px) {
-  .live__shell {
-    grid-template-columns: 1fr;
+@keyframes live-hit {
+  40% {
+    transform: scale(1.18);
+    background: #fff;
+    color: #000;
   }
+}
 
-  .live__chat {
-    height: 60vh;
-  }
+.live__react-hint {
+  margin: 0.8rem 0 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
 
-  .live-teaser {
-    grid-template-columns: 1fr;
-  }
-
-  .live__row {
-    grid-template-columns: 1fr;
+/* Wer Bewegung abbestellt hat, bekommt sie auch hier nicht. */
+@media (prefers-reduced-motion: reduce) {
+  .rc-section.live,
+  .live__screen,
+  .live__dot,
+  .live__ticker > span {
+    transition: none;
+    transform: none;
+    animation: none;
   }
 }

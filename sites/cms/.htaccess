@@ -8,6 +8,15 @@
 	# Liegt das CMS in einem Unterordner, hier den Ordner eintragen:
 	# RewriteBase /unterordner
 
+	# --- Immer https ---------------------------------------------------
+	# Der Browser gibt Kamera, Mikrofon und moderne Funktionen nur über
+	# eine gesicherte Verbindung frei – und Besucher sollen keine Warnung
+	# sehen. Falls das Zertifikat noch nicht fertig ist: diese drei Zeilen
+	# mit einer Raute davor stilllegen, sonst ist die Seite nicht erreichbar.
+	RewriteCond %{HTTPS} !=on
+	RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+	RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
 	# Daten und Programmcode gehören niemandem ausser dem Server.
 	# Relativ geschrieben, damit es auch in einem Unterordner greift.
 	RewriteRule ^(data|app)/ - [F,L]

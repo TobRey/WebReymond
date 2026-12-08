@@ -187,6 +187,25 @@ function rc_section_types(): array {
 		),
 
 		/* ------------------------------------------------------------- */
+		'live'      => array(
+			'label' => 'Live',
+			'icon'  => 'live',
+			'hint'  => 'Kleiner Bildschirm. Erscheint nur, wenn gerade gesendet wird.',
+			'fields' => array(
+				array( 'key' => 'eyebrow', 'type' => 'text', 'label' => 'Kleine Zeile' ),
+				array( 'key' => 'title', 'type' => 'text', 'label' => 'Titel' ),
+				array( 'key' => 'text', 'type' => 'textarea', 'label' => 'Text' ),
+				array( 'key' => 'reactions', 'type' => 'toggle', 'label' => 'Reaktionen erlauben' ),
+			),
+			'defaults' => array(
+				'eyebrow'   => 'Jetzt live',
+				'title'     => 'Direkt vom Pult',
+				'text'      => 'Die Übertragung läuft. Ton einschalten und mitfeiern.',
+				'reactions' => true,
+			),
+		),
+
+		/* ------------------------------------------------------------- */
 		'about'     => array(
 			'label' => 'Text mit Titel',
 			'icon'  => 'about',
@@ -324,26 +343,6 @@ function rc_section_types(): array {
 					array( 'text' => 'Private Feier' ),
 					array( 'text' => 'Anderes' ),
 				),
-			),
-		),
-
-		/* ------------------------------------------------------------- */
-		'live'      => array(
-			'label' => 'Live-Vorschau',
-			'icon'  => 'live',
-			'hint'  => 'Zeigt den laufenden Stream, ohne Chat. Führt zur Liveseite.',
-			'fields' => array(
-				array( 'key' => 'eyebrow', 'type' => 'text', 'label' => 'Kleine Zeile' ),
-				array( 'key' => 'title', 'type' => 'text', 'label' => 'Überschrift' ),
-				array( 'key' => 'text', 'type' => 'textarea', 'label' => 'Text' ),
-				array( 'key' => 'button', 'type' => 'text', 'label' => 'Beschriftung des Knopfes' ),
-				array( 'key' => 'note', 'type' => 'info', 'label' => 'Chat, Ton und Overlay gibt es auf der Liveseite selbst.' ),
-			),
-			'defaults' => array(
-				'eyebrow' => 'Live',
-				'title'   => 'Direkt vom Pult',
-				'text'    => 'Wenn das Licht angeht, läuft es hier. Ton, Chat und alles Weitere auf der Liveseite.',
-				'button'  => 'Zum Livestream',
 			),
 		),
 

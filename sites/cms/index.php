@@ -9,6 +9,8 @@
  *   /login         Anmeldung
  *   /editor        Baukasten (nur angemeldet)
  *   /dashboard     Einstellungen (nur angemeldet)
+ *   /regie         Live steuern (nur angemeldet)
+ *   /overlay       nur das Overlay, für OBS als Browser-Quelle
  *   /api/…         Schnittstellen des Editors
  */
 
@@ -76,8 +78,13 @@ switch ( $route ) {
 		require RC_APP . '/views/dashboard.php';
 		exit;
 
-	case 'live':
-		require RC_APP . '/views/live.php';
+	case 'regie':
+		rc_require_login();
+		require RC_APP . '/views/regie.php';
+		exit;
+
+	case 'overlay':
+		require RC_APP . '/views/overlay.php';
 		exit;
 
 	case 'anfrage':
@@ -86,7 +93,8 @@ switch ( $route ) {
 		exit;
 }
 
-// Schnittstellen für die Übertragung.
+// Schnittstellen des Editors.
+// Schnittstelle der Liveseite – teils offen, teils nur für die Regie.
 if ( 0 === strpos( $route, 'api/live/' ) ) {
 	require RC_APP . '/api.php';
 	require RC_APP . '/live.php';
@@ -94,7 +102,6 @@ if ( 0 === strpos( $route, 'api/live/' ) ) {
 	exit;
 }
 
-// Schnittstellen des Editors.
 if ( 0 === strpos( $route, 'api/' ) ) {
 	require RC_APP . '/api.php';
 	rc_api( substr( $route, 4 ) );
