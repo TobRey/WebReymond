@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DJ Atze">
+      <circle cx="256" cy="256" r="246" fill="none" stroke="#000" stroke-width="7"/>
+      <circle cx="256" cy="256" r="238.0" fill="none" stroke="#000" stroke-opacity="0.68" stroke-width="2.5"/>
+      <circle cx="256" cy="256" r="231.5" fill="none" stroke="#000" stroke-opacity="0.64" stroke-width="2.4"/>
+      <circle cx="256" cy="256" r="224.9" fill="none" stroke="#000" stroke-opacity="0.60" stroke-width="2.4"/>
+      <circle cx="256" cy="256" r="218.1" fill="none" stroke="#000" stroke-opacity="0.56" stroke-width="2.3"/>
+      <circle cx="256" cy="256" r="211.1" fill="none" stroke="#000" stroke-opacity="0.52" stroke-width="2.3"/>
+      <circle cx="256" cy="256" r="203.7" fill="none" stroke="#000" stroke-opacity="0.48" stroke-width="2.2"/>
+      <circle cx="256" cy="256" r="196.0" fill="none" stroke="#000" stroke-opacity="0.44" stroke-width="2.2"/>
+      <circle cx="256" cy="256" r="187.9" fill="none" stroke="#000" stroke-opacity="0.41" stroke-width="2.1"/>
+      <circle cx="256" cy="256" r="179.3" fill="none" stroke="#000" stroke-opacity="0.37" stroke-width="2.0"/>
+      <circle cx="256" cy="256" r="170.1" fill="none" stroke="#000" stroke-opacity="0.33" stroke-width="2.0"/>
+      <circle cx="256" cy="256" r="160.2" fill="none" stroke="#000" stroke-opacity="0.30" stroke-width="1.9"/>
+      <circle cx="256" cy="256" r="149.6" fill="none" stroke="#000" stroke-opacity="0.27" stroke-width="1.8"/>
+      <circle cx="256" cy="256" r="138.1" fill="none" stroke="#000" stroke-opacity="0.24" stroke-width="1.7"/>
+      <circle cx="256" cy="256" r="125.6" fill="none" stroke="#000" stroke-opacity="0.22" stroke-width="1.6"/>
+      <circle cx="256" cy="256" r="112" fill="#000"/>
+      <circle cx="256" cy="256" r="96" fill="none" stroke="#fff" stroke-width="2.5"/>
+      <path d="M30 0 200 1760H797L964 0H631L606 284H394L372 0ZM419 565H579L502 1460H486Z" transform="translate(224.37 312.00) scale(0.06364 -0.06364)" fill="#fff"/>
+    </svg>
