@@ -391,15 +391,27 @@
     var peers = {};
     var offersTimer = null;
 
+    var srcSel = document.getElementById('rc-src');
+    var camField = document.getElementById('rc-cam-field');
     var camSel = document.getElementById('rc-cam');
     var micSel = document.getElementById('rc-mic');
+    var SCREEN_AUDIO = '__bildschirm__';
     var goBtn = document.getElementById('rc-go');
     var stopBtn = document.getElementById('rc-stop');
 
     function fillDevices() {
+      var hatte = micSel.value;
+
       return window.navigator.mediaDevices.enumerateDevices().then(function (list) {
         camSel.innerHTML = '';
         micSel.innerHTML = '';
+
+        // Der Ton kann auch aus der Bildschirmfreigabe kommen – der Weg,
+        // wenn rekordbox den Controller für sich beansprucht.
+        var vomSchirm = document.createElement('option');
+        vomSchirm.value = SCREEN_AUDIO;
+        vomSchirm.textContent = 'Ton vom Bildschirm (Systemton)';
+        micSel.appendChild(vomSchirm);
 
         list.forEach(function (device) {
           if (device.kind !== 'videoinput' && device.kind !== 'audioinput') return;
@@ -410,42 +422,147 @@
           (device.kind === 'videoinput' ? camSel : micSel).appendChild(option);
         });
 
-        // Den Controller vorauswählen, wenn er in der Liste steht.
-        Array.prototype.forEach.call(micSel.options, function (option) {
-          if (/ddj|flx|pioneer/i.test(option.textContent)) option.selected = true;
-        });
+        if (hatte) {
+          micSel.value = hatte;
+        } else {
+          // Voreinstellung: ein echtes Gerät, am liebsten der Controller.
+          // Der Bildschirmton steht oben, soll aber nicht ungefragt greifen.
+          var echte = Array.prototype.filter.call(micSel.options, function (option) {
+            return option.value !== SCREEN_AUDIO;
+          });
+
+          if (echte.length) {
+            var ddj = echte.filter(function (option) {
+              return /ddj|flx|pioneer/i.test(option.textContent);
+            });
+            (ddj.length ? ddj[0] : echte[0]).selected = true;
+          }
+        }
       });
     }
 
+    /** Toneinstellungen für Musik – die Sprachhelfer zerlegen einen Mix. */
+    function audioWish() {
+      return {
+        deviceId: micSel.value ? { exact: micSel.value } : undefined,
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: 2,
+      };
+    }
+
+    /**
+     * Bild und Ton öffnen.
+     *
+     * Vier Wege, je nach Auswahl:
+     *   Kamera + Gerät        – der Normalfall
+     *   Bildschirm + Systemton – wenn rekordbox den Controller belegt
+     *   Bildschirm + Gerät     – Bild vom Schirm, Ton vom Pult
+     *   Kamera + Systemton     – geht nicht, dann fragt der Browser trotzdem
+     *                            nach einer Freigabe für den Ton
+     */
     function open() {
       if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
 
-      return window.navigator.mediaDevices
-        .getUserMedia({
+      var ausSchirm = srcSel.value === 'bildschirm';
+      var tonVomSchirm = micSel.value === SCREEN_AUDIO;
+      var holen;
+
+      if (ausSchirm || tonVomSchirm) {
+        if (!window.navigator.mediaDevices.getDisplayMedia) {
+          return Promise.reject(new Error('Dieser Browser kann keinen Bildschirm teilen.'));
+        }
+
+        holen = window.navigator.mediaDevices
+          .getDisplayMedia({
+            video: { frameRate: { ideal: 30 } },
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+            },
+          })
+          .then(function (schirm) {
+            var spuren = [];
+
+            // Bild: vom Schirm, oder doch von der Kamera.
+            if (ausSchirm) {
+              spuren = spuren.concat(schirm.getVideoTracks());
+            } else {
+              schirm.getVideoTracks().forEach(function (t) { t.stop(); });
+            }
+
+            if (tonVomSchirm) {
+              if (!schirm.getAudioTracks().length) {
+                schirm.getTracks().forEach(function (t) { t.stop(); });
+                throw new Error(
+                  'Beim Teilen war „Systemaudio teilen“ nicht angekreuzt – ohne das ' +
+                  'kommt kein Ton mit.'
+                );
+              }
+              spuren = spuren.concat(schirm.getAudioTracks());
+              return new window.MediaStream(spuren);
+            }
+
+            schirm.getAudioTracks().forEach(function (t) { t.stop(); });
+
+            return window.navigator.mediaDevices
+              .getUserMedia({ audio: audioWish() })
+              .then(function (ton) {
+                return new window.MediaStream(spuren.concat(ton.getAudioTracks()));
+              });
+          })
+          .then(function (media) {
+            if (!ausSchirm) {
+              // Kamerabild nachladen, der Ton kommt vom Schirm.
+              return window.navigator.mediaDevices
+                .getUserMedia({
+                  video: {
+                    deviceId: camSel.value ? { exact: camSel.value } : undefined,
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    frameRate: { ideal: 30 },
+                  },
+                })
+                .then(function (cam) {
+                  return new window.MediaStream(
+                    cam.getVideoTracks().concat(media.getAudioTracks())
+                  );
+                });
+            }
+
+            return media;
+          });
+      } else {
+        holen = window.navigator.mediaDevices.getUserMedia({
           video: {
             deviceId: camSel.value ? { exact: camSel.value } : undefined,
             width: { ideal: 1280 },
             height: { ideal: 720 },
             frameRate: { ideal: 30 },
           },
-          audio: {
-            deviceId: micSel.value ? { exact: micSel.value } : undefined,
-            // Für Musik ausschalten: diese Helfer sind für Sprache gebaut
-            // und zerlegen einen Mix.
-            echoCancellation: false,
-            noiseSuppression: false,
-            autoGainControl: false,
-            channelCount: 2,
-          },
-        })
-        .then(function (media) {
-          stream = media;
-          video.srcObject = media;
-          video.play().catch(function () {});
-          listen(media);
-          fillDevices();
-          return media;
+          audio: audioWish(),
         });
+      }
+
+      return holen.then(function (media) {
+        stream = media;
+        video.srcObject = media;
+        video.play().catch(function () {});
+        listen(media);
+        fillDevices();
+
+        // Beendet man die Freigabe unten in der Browserleiste, ist Schluss –
+        // sonst sähen die Zuschauer ein eingefrorenes Bild.
+        media.getTracks().forEach(function (track) {
+          track.addEventListener('ended', function () {
+            if (sending) stopBtn.click();
+          });
+        });
+
+        return media;
+      });
     }
 
     function serve() {
@@ -520,7 +637,7 @@
 
     goBtn.addEventListener('click', function () {
       goBtn.disabled = true;
-      say('Kamera und Ton öffnen …');
+      say(srcSel.value === 'bildschirm' ? 'Bildschirm freigeben …' : 'Kamera und Ton öffnen …');
 
       open()
         .then(function () {
@@ -540,8 +657,11 @@
           goBtn.disabled = false;
           say('Start nicht möglich');
           window.alert(
-            'Kamera oder Ton konnten nicht geöffnet werden: ' + error.message +
-            '\n\nDie Seite muss über https:// laufen, sonst gibt der Browser die Geräte nicht frei.'
+            'Bild oder Ton konnten nicht geöffnet werden: ' + error.message +
+            '\n\nHäufige Gründe:' +
+            '\n• Die Seite läuft nicht über https:// – dann gibt der Browser nichts frei.' +
+            '\n• Ein anderes Programm (rekordbox, Serato) hat den Controller exklusiv.' +
+            '\n  Dann oben „Bildschirm oder Fenster“ wählen und „Systemaudio teilen“ ankreuzen.'
           );
         });
     });
@@ -568,8 +688,17 @@
       });
     });
 
+    function showFields() {
+      camField.hidden = srcSel.value === 'bildschirm';
+    }
+
+    srcSel.addEventListener('change', function () {
+      showFields();
+      if (stream) open();
+    });
     camSel.addEventListener('change', function () { if (stream) open(); });
     micSel.addEventListener('change', function () { if (stream) open(); });
+    showFields();
 
     // Geräteliste zeigt erst nach einer Freigabe echte Namen.
     fillDevices();

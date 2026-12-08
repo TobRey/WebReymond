@@ -8,15 +8,14 @@
 	# Liegt das CMS in einem Unterordner, hier den Ordner eintragen:
 	# RewriteBase /unterordner
 
+	# Daten und Programmcode gehören niemandem ausser dem Server.
+	# Relativ geschrieben, damit es auch in einem Unterordner greift.
+	RewriteRule ^(data|app)/ - [F,L]
+
 	RewriteCond %{REQUEST_FILENAME} !-f
 	RewriteCond %{REQUEST_FILENAME} !-d
 	RewriteRule ^ index.php [L]
 </IfModule>
-
-# --- Daten abschirmen -------------------------------------------------------
-# Inhalte, Zugangsdaten und Sicherungen gehören niemandem ausser dem Server.
-RedirectMatch 404 ^/data/
-RedirectMatch 404 ^/app/
 
 <FilesMatch "\.(json|log|md)$">
 	Require all denied
@@ -45,5 +44,6 @@ RedirectMatch 404 ^/app/
 # Verzeichnisse nicht auflisten
 Options -Indexes
 
-# Fehlerseite
-ErrorDocument 404 /index.php
+# Keine ErrorDocument-Zeile: die zeigt immer auf das Wurzelverzeichnis und
+# ginge in einem Unterordner ins Leere. Die Umschreibung oben fängt ohnehin
+# alles ab, was keine echte Datei ist.

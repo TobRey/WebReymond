@@ -2642,6 +2642,27 @@ html.rc-q0 .player__art {
   padding-left: 0.8rem;
 }
 
+/* Der Weg zum Pult – leise, aber auffindbar. */
+.live__hint {
+  margin-top: 1.1rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.live__hint a {
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--c-grey-1);
+  padding-bottom: 0.1em;
+  transition: color 0.25s, border-color 0.25s;
+}
+
+.live__hint a:hover {
+  color: #fff;
+  border-color: #fff;
+}
+
 .live__buttons {
   display: flex;
   align-items: center;

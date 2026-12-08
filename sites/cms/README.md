@@ -148,16 +148,36 @@ Dienst. Bild und Ton gehen direkt von deinem Rechner zu den Zuschauern
 ### So gehst du auf Sendung
 
 1. Einloggen, dann **`/live`** aufrufen. Unter dem Bild erscheint dein Pult
-   – es sieht nur, wer angemeldet ist.
-2. **Kamera** und **Mikrofon** wählen. Für den Ton vom DDJ-FLX4: das Pult
-   als USB-Audiogerät am Rechner anschliessen und in der Liste „DDJ-FLX4“
-   auswählen (die Liste schlägt es automatisch vor, wenn sie es findet).
-   Der Ton wird als Stereo mit 256 kbit/s übertragen – Echounterdrückung,
-   Rauschfilter und Pegelautomatik sind abgeschaltet, sonst klingt Musik
-   wie ein Telefonat.
-3. **Titel** eintragen („Nachtschicht – Peak Time“), **Senden starten**.
-4. Fertig. Auf der Startseite steht sofort „Live“, das Bild läuft dort mit –
-   ohne Chat. Chat, Vollbild und Overlay gibt es auf `/live`.
+   – es sieht nur, wer angemeldet ist. Bist du nicht angemeldet, steht unter
+   der Bühne ein kleiner Link **„Pult öffnen“**, der dich nach der Anmeldung
+   direkt hierher zurückbringt.
+2. **Bild** wählen: *Kamera* oder *Bildschirm oder Fenster*.
+3. **Ton** wählen. Für den DDJ-FLX4: das Pult als USB-Audiogerät am Rechner
+   anschliessen, am Controller „USB-Audio“ auf Master stellen – dann steht er
+   in der Liste und wird automatisch vorgeschlagen. Der Ton geht als Stereo
+   mit 256 kbit/s raus; Echounterdrückung, Rauschfilter und Pegelautomatik
+   sind abgeschaltet, sonst klingt Musik wie ein Telefonat.
+4. **Titel** eintragen („Nachtschicht – Peak Time“), **Übertragung starten**.
+5. Fertig. Auf der Startseite steht sofort „Live“, das Bild läuft dort mit –
+   ohne Chat. Chat, Overlay und alles Weitere gibt es auf `/live`.
+
+### Wenn rekordbox den Controller belegt
+
+Unter Windows beansprucht rekordbox den DDJ-FLX4 oft exklusiv (ASIO) – dann
+taucht er im Browser gar nicht auf oder bleibt stumm. Der Weg drumherum:
+
+1. Bei **Bild** *Bildschirm oder Fenster* wählen.
+2. **Übertragung starten** – im Fenster, das der Browser öffnet, den ganzen
+   Bildschirm oder das rekordbox-Fenster wählen und unten **„Systemaudio
+   teilen“ ankreuzen**. Ohne dieses Häkchen kommt kein Ton mit; die Seite
+   sagt es dir dann auch.
+3. Bei **Ton** *Ton vom Bildschirm (Systemton)* wählen.
+
+Damit sehen die Zuschauer deine Decks und hören, was aus den Boxen kommt.
+Beendest du die Freigabe unten in der Browserleiste, hört die Übertragung
+von selbst auf – kein eingefrorenes Bild.
+
+Die Kombination geht auch gemischt: Bild vom Bildschirm, Ton vom Controller.
 
 **Das Fenster muss offen bleiben.** Es sendet aus diesem Tab. Zuklappen
 beendet die Sendung.
@@ -281,6 +301,16 @@ Zeigt `/musik` einen 404-Fehler, ist `mod_rewrite` nicht aktiv. Zwei Wege:
 
 Beispiel `public_html/neu`: in `.htaccess` die Zeile
 `RewriteBase /neu` eintragen. Alles andere findet sich von selbst.
+
+**Aber: die Website gehört eigentlich direkt in `public_html`.** Liegt sie
+in einem Ordner, steht sie unter `deine-domain.ch/ordner/` – und jede
+Unterseite bekommt den Ordner davor. Besonders verwirrend wird es, wenn der
+Ordner `live` heisst: dann ist `deine-domain.ch/live` die *Startseite* und
+die Liveseite liegt unter `deine-domain.ch/live/live`.
+
+Falsch entpackt? Im cPanel-Dateimanager den Ordner öffnen, **alles
+markieren** (auch die versteckten Dateien, siehe Schritt 4), **Move** nach
+`public_html`, danach den leeren Ordner löschen.
 
 ---
 

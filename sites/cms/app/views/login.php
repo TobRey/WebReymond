@@ -11,6 +11,14 @@ rc_session();
 
 $rc_error = '';
 
+/**
+ * Wohin nach der Anmeldung? Normalerweise in den Baukasten – wer aber von
+ * der Liveseite kommt, will ans Pult und nicht erst wieder zurückklicken.
+ * Nur bekannte Ziele, damit die Adresse niemanden woandershin schickt.
+ */
+$rc_weiter = isset( $_REQUEST['weiter'] ) ? (string) $_REQUEST['weiter'] : '';
+$rc_weiter = in_array( $rc_weiter, array( 'live', 'dashboard', 'editor' ), true ) ? $rc_weiter : 'editor';
+
 if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
 	if ( ! rc_csrf_ok( isset( $_POST['csrf'] ) ? (string) $_POST['csrf'] : null ) ) {
 		$rc_error = 'Die Sitzung ist abgelaufen. Bitte erneut versuchen.';
@@ -21,14 +29,14 @@ if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
 		);
 
 		if ( '' === $rc_error ) {
-			header( 'Location: ' . rc_url( 'editor' ) );
+			header( 'Location: ' . rc_url( $rc_weiter ) );
 			exit;
 		}
 	}
 }
 
 if ( rc_logged_in() && 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-	header( 'Location: ' . rc_url( 'editor' ) );
+	header( 'Location: ' . rc_url( $rc_weiter ) );
 	exit;
 }
 ?>
@@ -68,6 +76,7 @@ if ( rc_logged_in() && 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
 
 	<form class="form rc-login__form" method="post" autocomplete="on">
 		<input type="hidden" name="csrf" value="<?php echo e( rc_csrf_token() ); ?>" />
+		<input type="hidden" name="weiter" value="<?php echo e( $rc_weiter ); ?>" />
 
 		<div class="field">
 			<input type="text" id="user" name="user" placeholder=" " required autocomplete="username" autofocus />

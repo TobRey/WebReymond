@@ -76,19 +76,34 @@ rc_head( $rc_page );
           <div class="live__desk-body" id="rc-desk-body">
             <div class="live__row">
               <label class="live__field">
+                <span>Bild</span>
+                <select id="rc-src">
+                  <option value="kamera">Kamera</option>
+                  <option value="bildschirm">Bildschirm oder Fenster</option>
+                </select>
+              </label>
+
+              <label class="live__field" id="rc-cam-field">
                 <span>Kamera</span>
                 <select id="rc-cam"></select>
               </label>
+            </div>
 
-              <label class="live__field">
-                <span>Ton (DDJ-FLX4)</span>
+            <div class="live__row">
+              <label class="live__field live__field--wide">
+                <span>Ton</span>
                 <select id="rc-mic"></select>
               </label>
             </div>
 
             <p class="live__note" id="rc-devhint">
-              Am Controller „USB-Audio“ auf Master stellen, dann erscheint er hier in der Liste.
-              Der Ton wird unbearbeitet übertragen – ohne Echounterdrückung, ohne Pegelautomatik.
+              <b>Pult direkt:</b> am Controller „USB-Audio“ auf Master stellen, dann steht der
+              DDJ-FLX4 hier in der Liste. Der Ton geht unbearbeitet raus – ohne
+              Echounterdrückung, ohne Pegelautomatik.<br />
+              <b>Wenn rekordbox läuft</b> und den Controller für sich beansprucht: oben
+              <i>Bildschirm oder Fenster</i> wählen und beim Teilen „Systemaudio teilen“
+              ankreuzen. Dann wählst du unten <i>Ton vom Bildschirm</i> – damit siehst du
+              rekordbox im Stream und hörst, was aus den Boxen kommt.
             </p>
 
             <div class="live__row">
@@ -169,6 +184,12 @@ rc_head( $rc_page );
             </div>
           </div>
         </div>
+      <?php else : ?>
+        <!-- Wer hier sendet, muss wissen, wo das Pult steckt. -->
+        <p class="live__hint">
+          <a href="<?php echo e( rc_url( 'login' ) ); ?>?weiter=live">Pult öffnen</a>
+          – nur für DJ Atze.
+        </p>
       <?php endif; ?>
     </div>
 
