@@ -462,6 +462,59 @@ function rc_render_contact( array $p ): string {
 }
 
 /**
+ * Live-Vorschau auf der Startseite.
+ *
+ * Zeigt dasselbe Bild wie die Liveseite, aber ohne Chat und ohne Pult.
+ * Im Baukasten wird nichts verbunden – dort steht nur ein Hinweis.
+ */
+function rc_render_live( array $p ): string {
+	require_once RC_APP . '/live.php';
+
+	$link = rc_url( 'live' );
+
+	$html  = '<div class="shell"><div class="live-teaser">';
+	$html .= '<div class="live-teaser__screen">';
+
+	if ( rc_editing() ) {
+		$html .= '<div class="live-teaser__placeholder">Live-Bild<br />erscheint auf der fertigen Seite</div>';
+	} else {
+		$GLOBALS['rc_needs_live'] = true;
+
+		$html .= '<div class="live__screen" id="rc-screen">';
+		$html .= '<video id="rc-video" playsinline autoplay muted></video>';
+		$html .= '<div class="live__overlay" id="rc-overlay" hidden><div class="live__overlay-inner">';
+		$html .= '<span class="live__overlay-logo" id="rc-ov-logo" aria-hidden="true"></span>';
+		$html .= '<b class="live__overlay-name" id="rc-ov-name"></b>';
+		$html .= '<span class="live__overlay-now" id="rc-ov-now"></span>';
+		$html .= '</div></div>';
+		$html .= '<div class="live__ticker" id="rc-ticker" hidden><span></span></div>';
+		$html .= '<div class="live__status" id="rc-status"><span class="live__dot"></span><b id="rc-status-text">…</b></div>';
+		$html .= '<div class="live__meta" id="rc-meta"><span id="rc-viewers">0</span> <span class="live__meta-label">zuschauend</span>';
+		$html .= '<span class="live__time" id="rc-time"></span></div>';
+		$html .= '<div class="live__off" id="rc-off" hidden><p class="eyebrow">Offline</p>';
+		$html .= '<h2 class="display">Gerade still</h2>';
+		$html .= '<p class="live__off-text">Sobald das Pult läuft, erscheint das Bild hier von selbst.</p></div>';
+		$html .= '</div>';
+	}
+
+	$html .= '</div>';
+
+	$html .= '<div class="live-teaser__text">';
+
+	if ( rc_get( $p, 'eyebrow' ) ) {
+		$html .= '<p class="eyebrow reveal"' . rc_edit_attr( 'eyebrow' ) . '>' . e( rc_get( $p, 'eyebrow' ) ) . '</p>';
+	}
+
+	$html .= '<h2 class="display reveal"' . rc_edit_attr( 'title' ) . '>' . e( rc_get( $p, 'title' ) ) . '</h2>';
+	$html .= '<p class="reveal"' . rc_edit_attr( 'text' ) . '>' . e( rc_get( $p, 'text' ) ) . '</p>';
+	$html .= '<a class="btn btn--solid" href="' . e( $link ) . '" data-magnetic>'
+		. e( rc_get( $p, 'button', 'Zum Livestream' ) ) . '<span class="btn__arrow">&rarr;</span></a>';
+	$html .= '</div></div></div>';
+
+	return $html;
+}
+
+/**
  * Schlussaufruf.
  */
 function rc_render_cta( array $p ): string {

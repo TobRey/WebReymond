@@ -119,6 +119,14 @@ function rc_nav( string $class, string $current ): void {
 			e( rc_get( $page, 'title' ) )
 		);
 	}
+
+	// Die Liveseite ist fest eingebaut und steht in keiner Seitenliste.
+	printf(
+		'<a class="%1$s" href="%2$s"%3$s>Live</a>',
+		e( $class ),
+		e( rc_url( 'live' ) ),
+		'live' === $current ? ' aria-current="page"' : ''
+	);
 }
 
 /**
@@ -159,6 +167,18 @@ function rc_footer(): void {
 		<script src="<?php echo e( rc_url( 'assets/js/motion.js' ) ); ?>?v=<?php echo e( RC_VERSION ); ?>" defer></script>
 		<script src="<?php echo e( rc_url( 'assets/js/player.js' ) ); ?>?v=<?php echo e( RC_VERSION ); ?>" defer></script>
 		<script src="<?php echo e( rc_url( 'assets/js/contact.js' ) ); ?>?v=<?php echo e( RC_VERSION ); ?>" defer></script>
+
+		<?php if ( ! empty( $GLOBALS['rc_needs_live'] ) ) : ?>
+			<script>
+				window.RC_LIVE = {
+					base: <?php echo json_encode( rc_url( '' ) ); ?>,
+					owner: false,
+					token: '',
+					overlay: <?php echo json_encode( rc_live_overlay_defaults(), JSON_UNESCAPED_UNICODE ); ?>
+				};
+			</script>
+			<script src="<?php echo e( rc_url( 'assets/js/live.js' ) ); ?>?v=<?php echo e( RC_VERSION ); ?>" defer></script>
+		<?php endif; ?>
 	<?php else : ?>
 		<script src="<?php echo e( rc_url( 'assets/js/canvas.js' ) ); ?>?v=<?php echo e( RC_VERSION ); ?>" defer></script>
 	<?php endif; ?>

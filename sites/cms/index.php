@@ -76,10 +76,22 @@ switch ( $route ) {
 		require RC_APP . '/views/dashboard.php';
 		exit;
 
+	case 'live':
+		require RC_APP . '/views/live.php';
+		exit;
+
 	case 'anfrage':
 		require RC_APP . '/contact.php';
 		rc_handle_contact();
 		exit;
+}
+
+// Schnittstellen für die Übertragung.
+if ( 0 === strpos( $route, 'api/live/' ) ) {
+	require RC_APP . '/api.php';
+	require RC_APP . '/live.php';
+	rc_live_api( substr( $route, 9 ) );
+	exit;
 }
 
 // Schnittstellen des Editors.

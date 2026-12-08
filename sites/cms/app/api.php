@@ -255,6 +255,19 @@ function rc_api_settings( array $input ): void {
 		}
 	}
 
+	if ( isset( $data['live'] ) && is_array( $data['live'] ) ) {
+		$settings['live']['chat'] = ! empty( $data['live']['chat'] );
+		$settings['live']['stun'] = rc_text( rc_get( $data['live'], 'stun' ) );
+
+		$mode = rc_text( rc_get( (array) rc_get( $data['live'], 'external', array() ), 'mode' ) );
+		$url  = rc_text( rc_get( (array) rc_get( $data['live'], 'external', array() ), 'url' ) );
+
+		$settings['live']['external'] = array(
+			'mode' => in_array( $mode, array( 'kein', 'hls', 'einbettung' ), true ) ? $mode : 'kein',
+			'url'  => $url,
+		);
+	}
+
 	if ( isset( $data['effects'] ) && is_array( $data['effects'] ) ) {
 		foreach ( array( 'waves', 'grain', 'cursor', 'preloader', 'vignette' ) as $key ) {
 			$settings['effects'][ $key ] = ! empty( $data['effects'][ $key ] );

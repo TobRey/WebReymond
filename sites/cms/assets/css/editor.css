@@ -610,6 +610,13 @@ body.rc-bar-hidden .rc-show {
     11px 16px;
 }
 
+.rc-element__icon[data-icon='live'] {
+  background-image: radial-gradient(circle, #fff 3px, transparent 4px),
+    linear-gradient(#666, #666);
+  background-size: 8px 8px, 18px 12px;
+  background-position: 9px 11px, 8px 11px;
+}
+
 .rc-element__icon[data-icon='cta'] {
   background-image: linear-gradient(#fff, #fff);
   background-size: 18px 8px;

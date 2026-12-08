@@ -70,7 +70,16 @@
    * -------------------------------------------------------------------- */
 
   function collectSettings() {
-    var settings = { socials: {}, effects: {} };
+    var settings = { socials: {}, effects: {}, live: { external: {} } };
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-live]'), function (input) {
+      var key = input.getAttribute('data-live');
+      settings.live[key] = input.type === 'checkbox' ? input.checked : input.value;
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-live-ext]'), function (input) {
+      settings.live.external[input.getAttribute('data-live-ext')] = input.value;
+    });
 
     Array.prototype.forEach.call(document.querySelectorAll('[data-setting]'), function (input) {
       settings[input.getAttribute('data-setting')] = input.value;
@@ -95,6 +104,16 @@
         .then(function () {
           say('Einstellungen gespeichert');
         })
+        .catch(fail);
+    });
+  }
+
+  var saveLive = document.getElementById('rc-save-live');
+
+  if (saveLive) {
+    saveLive.addEventListener('click', function () {
+      post('api/settings', { settings: collectSettings() })
+        .then(function () { say('Live-Einstellungen gespeichert'); })
         .catch(fail);
     });
   }

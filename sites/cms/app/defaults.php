@@ -54,6 +54,17 @@ function rc_default_site(): array {
 			),
 			'mailTo'      => '',
 			'analytics'   => '',
+			'live'        => array(
+				// Ohne externen Dienst läuft die Übertragung direkt vom
+				// Laptop zu den Zuschauern. Wer später mehr Publikum hat,
+				// trägt hier eine Adresse ein – einrichten muss man nichts.
+				'chat'     => true,
+				'stun'     => 'stun:stun.l.google.com:19302',
+				'external' => array(
+					'mode' => 'kein',
+					'url'  => '',
+				),
+			),
 		),
 		'pages'    => array(
 			'start'   => array(
@@ -66,6 +77,7 @@ function rc_default_site(): array {
 				'sections' => array(
 					rc_seed_section( 'hero' ),
 					rc_seed_section( 'marquee', array( 'space' => 'ohne' ) ),
+					rc_seed_section( 'live', array( 'borderBottom' => true ) ),
 					rc_seed_section( 'about' ),
 					rc_seed_section( 'dates' ),
 					rc_seed_section(

@@ -328,6 +328,26 @@ function rc_section_types(): array {
 		),
 
 		/* ------------------------------------------------------------- */
+		'live'      => array(
+			'label' => 'Live-Vorschau',
+			'icon'  => 'live',
+			'hint'  => 'Zeigt den laufenden Stream, ohne Chat. Führt zur Liveseite.',
+			'fields' => array(
+				array( 'key' => 'eyebrow', 'type' => 'text', 'label' => 'Kleine Zeile' ),
+				array( 'key' => 'title', 'type' => 'text', 'label' => 'Überschrift' ),
+				array( 'key' => 'text', 'type' => 'textarea', 'label' => 'Text' ),
+				array( 'key' => 'button', 'type' => 'text', 'label' => 'Beschriftung des Knopfes' ),
+				array( 'key' => 'note', 'type' => 'info', 'label' => 'Chat, Ton und Overlay gibt es auf der Liveseite selbst.' ),
+			),
+			'defaults' => array(
+				'eyebrow' => 'Live',
+				'title'   => 'Direkt vom Pult',
+				'text'    => 'Wenn das Licht angeht, läuft es hier. Ton, Chat und alles Weitere auf der Liveseite.',
+				'button'  => 'Zum Livestream',
+			),
+		),
+
+		/* ------------------------------------------------------------- */
 		'cta'       => array(
 			'label' => 'Schlussaufruf',
 			'icon'  => 'cta',

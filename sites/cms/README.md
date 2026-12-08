@@ -21,6 +21,7 @@ Dann im Browser:
 | Adresse | Was |
 |---|---|
 | `http://localhost:8000/` | die Website |
+| `http://localhost:8000/live` | Live-Seite mit Chat |
 | `http://localhost:8000/login` | Anmeldung |
 | `http://localhost:8000/editor` | Baukasten |
 | `http://localhost:8000/dashboard` | Einstellungen |
@@ -85,6 +86,7 @@ Es gibt genau die Elemente, die auf dieser Website vorkommen – nichts
 | Musikplayer | Cover, grosser Titel, Balkenanzeige, Bedienung |
 | Titelliste | alle Titel als anklickbare Liste |
 | Kontakt mit Formular | direkte Wege und Anfrageformular |
+| Live | Bild vom Pult auf der Startseite, Knopf zur Live-Seite |
 | Schlussaufruf | grosse Zeile mit Knopf |
 
 ---
@@ -99,6 +101,8 @@ Zahnrad in der Leiste oder `/dashboard`:
 - **Seiten** – Seiten anlegen, umbenennen, löschen
 - **Darstellung** – Wellen im Hintergrund, Filmkorn, eigener Mauszeiger,
   Ladevorhang, Vignette
+- **Live** – Chat an oder aus, eigener STUN-Server, Feld für einen
+  externen Streamingdienst (bleibt leer, solange du direkt sendest)
 - **Anfragen** – alle eingegangenen Booking-Anfragen (auch wenn eine Mail
   einmal nicht durchkommt)
 - **Dateien** – alles Hochgeladene auf einen Blick
@@ -132,6 +136,67 @@ eingeschaltet, egal was das Gerät meldet.
 
 Wer im Betriebssystem „Bewegung reduzieren“ eingestellt hat, bekommt eine
 ruhige Seite: keine Wellen, keine Tiefe, kein Takt.
+
+---
+
+## Live senden
+
+Die Website kann selbst senden – ohne Twitch, ohne YouTube, ohne fremden
+Dienst. Bild und Ton gehen direkt von deinem Rechner zu den Zuschauern
+(WebRTC), der Server vermittelt nur den Händedruck.
+
+### So gehst du auf Sendung
+
+1. Einloggen, dann **`/live`** aufrufen. Unter dem Bild erscheint dein Pult
+   – es sieht nur, wer angemeldet ist.
+2. **Kamera** und **Mikrofon** wählen. Für den Ton vom DDJ-FLX4: das Pult
+   als USB-Audiogerät am Rechner anschliessen und in der Liste „DDJ-FLX4“
+   auswählen (die Liste schlägt es automatisch vor, wenn sie es findet).
+   Der Ton wird als Stereo mit 256 kbit/s übertragen – Echounterdrückung,
+   Rauschfilter und Pegelautomatik sind abgeschaltet, sonst klingt Musik
+   wie ein Telefonat.
+3. **Titel** eintragen („Nachtschicht – Peak Time“), **Senden starten**.
+4. Fertig. Auf der Startseite steht sofort „Live“, das Bild läuft dort mit –
+   ohne Chat. Chat, Vollbild und Overlay gibt es auf `/live`.
+
+**Das Fenster muss offen bleiben.** Es sendet aus diesem Tab. Zuklappen
+beendet die Sendung.
+
+### Overlay
+
+Direkt am Pult, während die Sendung läuft – jede Änderung ist beim
+Zuschauer in zwei Sekunden da:
+
+- Name und „läuft gerade“-Zeile
+- Laufschrift unten
+- Ecke (vier Positionen) und Grösse
+- Logo ein- oder ausblenden
+- Overlay ganz abschalten
+
+### Chat
+
+Auf `/live` neben dem Bild. Name eintragen, schreiben. Deine eigenen
+Beiträge sind als **DJ** markiert, solange du angemeldet bist. Am Pult
+kannst du den Chat leeren; im Dashboard ganz abschalten.
+
+### Was du wissen musst
+
+- **HTTPS ist Pflicht.** Ohne gültiges Zertifikat gibt der Browser Kamera
+  und Mikrofon nicht frei. Also zuerst Schritt 6 der Installation.
+- **Dein Upload trägt alle Zuschauer.** Jeder Zuschauer kostet rund
+  1–2 Mbit/s nach oben. Bei 10 Mbit/s Upload sind etwa fünf gleichzeitige
+  Zuschauer realistisch, mehr ruckelt. Das System nimmt deshalb höchstens
+  20 Verbindungen an.
+- **Ein paar Netze brauchen mehr.** Hinter strengen Firmen- oder
+  Mobilfunk-Netzen kommt die direkte Verbindung manchmal nicht zustande.
+  Für diesen Fall gibt es im Dashboard das Feld für einen eigenen
+  STUN/TURN-Server. Voreingestellt ist der offene STUN-Server von Google,
+  das reicht für normale Heimanschlüsse.
+- **Für später:** im Dashboard unter *Live* lässt sich ein externer Dienst
+  hinterlegen (Twitch, YouTube, eigener HLS-Link). Du musst jetzt nichts
+  einrichten – sobald mehr Leute zuschauen, Modus umstellen, Adresse
+  eintragen, fertig. Die Seite zeigt dann den fremden Player statt der
+  Direktverbindung.
 
 ---
 
@@ -266,8 +331,9 @@ cms/
 │   ├── api.php            Schnittstellen des Baukastens
 │   ├── contact.php        Anfragen entgegennehmen
 │   ├── upload.php         Dateien annehmen und prüfen
+│   ├── live.php           Sendung, Vermittlung, Overlay, Chat
 │   ├── defaults.php       Startinhalte
-│   └── views/             login.php, editor.php, dashboard.php
+│   └── views/             login.php, editor.php, dashboard.php, live.php
 ├── assets/
 │   ├── css/style.css      die Website
 │   ├── css/editor.css     Anmeldung, Baukasten, Dashboard
@@ -278,9 +344,11 @@ cms/
 │   ├── js/canvas.js       im Rahmen: auswählen, ziehen, tippen
 │   ├── js/editor.js       Werkzeugleiste, Modell, Speichern
 │   ├── js/dashboard.js    Einstellungen
+│   ├── js/live.js         Senden und Empfangen
 │   ├── fonts/             Anton und Space Grotesk (lokal)
 │   └── img/               Platzhalter, Cover, Favicon
 ├── data/                  site.json, users.json (entstehen beim ersten Start)
+│                          live.json, chat.json, signal/ für die Sendung
 └── uploads/               hochgeladene Bilder und Musik
 ```
 
